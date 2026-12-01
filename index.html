@@ -431,9 +431,10 @@ async function renderHome(app){
 /* ================= ตั้งค่าเครื่องนี้ (ครั้งแรก) ================= */
 function envInfo(){
   const ua=navigator.userAgent,browser=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':'อื่น';
-  const path=decodeURIComponent(location.pathname).replace(/^\/([A-Za-z]:)/,'$1').replace(/\//g,'\\');
-  const temp=/\\(Downloads|ดาวน์โหลด)\\|\\LINE\\|\\Temp\\|\\AppData\\/i.test(path)||location.protocol!=='file:';
-  return {browser,path,temp,angsana:hasFont('Angsana New')};
+  const isWeb=location.protocol==='http:'||location.protocol==='https:';
+  const path=isWeb?location.origin+location.pathname:decodeURIComponent(location.pathname).replace(/^\/([A-Za-z]:)/,'$1').replace(/\//g,'\\');
+  const temp=!isWeb&&(/\\(Downloads|ดาวน์โหลด)\\|\\LINE\\|\\Temp\\|\\AppData\\/i.test(path)||location.protocol!=='file:');
+  return {browser,path,temp,isWeb,angsana:hasFont('Angsana New')};
 }
 function installState(){
   const env=envInfo(),inst=ls.get('install',null);
@@ -450,14 +451,14 @@ async function setupDialog(first){
       li(env.browser==='Chrome'||env.browser==='Edge',`เบราว์เซอร์: ${env.browser}`,env.browser==='Chrome'||env.browser==='Edge'?null:'แนะนำให้เปิดด้วย Chrome หรือ Edge (คลิกขวาที่ไฟล์ → Open with)'),
       li(env.angsana,env.angsana?'มีฟอนต์ Angsana New':'เครื่องนี้ไม่มีฟอนต์ Angsana New','ใช้ฟอนต์ TH Sarabun ที่มากับแอปแทนได้ หรือติดตั้งภาษาไทยเสริม: Settings → Apps → Optional features → Add → Thai Supplemental Fonts'),
       li(storageOk,storageOk?'บันทึกงานในเครื่องได้':'บันทึกงานอัตโนมัติไม่ได้','อาจเปิดในโหมดไม่ระบุตัวตน ให้ใช้ปุ่ม “บันทึกงานเป็นไฟล์” แทน'),
-      li(!env.temp,env.temp?'ไฟล์นี้อยู่ในโฟลเดอร์ชั่วคราว':'ไฟล์อยู่ในที่ถาวรแล้ว',env.temp?'ให้ย้ายไฟล์นี้ไปไว้ที่ Documents (เอกสาร) แล้วเปิดใหม่จากที่นั่น ไฟล์ใน Downloads หรือของไลน์อาจหายหรือถูกลบ':env.path)),
+      li(!env.temp,env.isWeb?'เปิดใช้งานผ่านเว็บแล้ว':env.temp?'ไฟล์นี้อยู่ในโฟลเดอร์ชั่วคราว':'ไฟล์อยู่ในที่ถาวรแล้ว',env.isWeb?env.path:env.temp?'ให้ย้ายไฟล์นี้ไปไว้ที่ Documents (เอกสาร) แล้วเปิดใหม่จากที่นั่น ไฟล์ใน Downloads หรือของไลน์อาจหายหรือถูกลบ':env.path)),
     el('p',{style:'margin:12px 0 4px;font-weight:700'},'สร้างไอคอนบนเดสก์ท็อป'),
     el('p',{class:'note',style:'margin:0'},'กดปุ่มด้านล่าง จะได้ไฟล์ไอคอนในโฟลเดอร์ Downloads ให้ลากไปวางบนเดสก์ท็อป'+(env.temp?' (ควรย้ายไฟล์ไปที่ถาวรก่อน ไม่งั้นไอคอนจะชี้ไปที่เดิม)':'')),
     el('button',{style:'margin-top:8px',onclick:()=>{const url=location.href.split('#')[0];download('ชุดเครื่องมือทำรายงาน.url',new Blob([`[InternetShortcut]\r\nURL=${url}\r\n`],{type:'application/octet-stream'}));toast('ได้ไฟล์ไอคอนแล้ว ลากจาก Downloads ไปวางบนเดสก์ท็อป')}},'⬇ สร้างไอคอน'),
     el('p',{class:'note',style:'margin-top:14px'},`รุ่น ${VERSION} · งานค้างและแม่แบบเก็บอยู่ใน ${env.browser} ของเครื่องนี้ ถ้าเปิดด้วยเบราว์เซอร์อื่นจะไม่เห็นงานเดิม`),
     el('button',{class:'sm',onclick:backupAll},'💾 สำรองแม่แบบและการตั้งค่าทั้งหมด'),' ',el('button',{class:'sm',onclick:restoreAll},'📂 นำเข้าข้อมูลสำรอง'));
   await dialog(first?'ยินดีต้อนรับ':'ตั้งค่าเครื่องนี้',body,[['เสร็จ',true]]);
-  if(!env.temp)ls.set('install',{version:VERSION,path:env.path,at:Date.now()});
+  if(!env.temp&&!env.isWeb)ls.set('install',{version:VERSION,path:env.path,at:Date.now()});
   ls.set('setupSeen',VERSION);
 }
 function backupAll(){const o={type:'report-suite-backup',v:1,data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('suite.'))o.data[k]=localStorage.getItem(k)}
@@ -466,7 +467,7 @@ async function restoreAll(){const [f]=await pickFiles('*');if(!f)return;try{cons
   for(const k in o.data)if(k.startsWith('suite.')&&k!=='suite.install')localStorage.setItem(k,o.data[k]);toast('นำเข้าแล้ว');FONTS=null;await loadExtraFonts()}catch(e){toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูล',1)}}
 async function versionNotice(){
   const st=installState();
-  if(st.isNewer&&!st.env.temp)return;
+  if(st.env.isWeb||(st.isNewer&&!st.env.temp))return;
   if(st.inst&&st.isOther&&st.env.temp){
     const newer=verNum(VERSION)>verNum(st.inst.version);
     await dialog(newer?`นี่คือรุ่นใหม่ ${VERSION}`:'ไฟล์นี้อยู่ในโฟลเดอร์ชั่วคราว',el('div',{},
@@ -1262,12 +1263,16 @@ VIEWS.photo=(()=>{
   function allPages(){const out=[];groups.forEach((g,gi)=>{const hdr=header(g),txt=S.hdrAll,lg=logoNext(),hdrN=txt&&(lg||!S.logo)?hdr:header(g,{noLogo:!lg,noText:!txt}),np=pagesOf(g);for(let pg=0;pg<np;pg++){const hh=pg===0||txt||lg,hd=pg===0?hdr:hdrN;const L=slots(g,hh,hd);out.push({g,gi,pg,np,hh,hdr:hd,L,items:g.photos.slice(pg*L.per,(pg+1)*L.per)})}});return out}
 
   /* ---------- หน้าจอ ---------- */
+  let pressing=false,deferDraw=false;
+  const deferBlur=()=>{if(pressing)deferDraw=true;else draw()};
   function enter(app){
-    main=el('div',{class:'main pmain'});side=el('div',{class:'side'});app.append(el('div',{class:'view'},main,side));
+    main=el('div',{class:'main pmain'});side=el('div',{class:'side'});const vw=el('div',{class:'view'},main,side);app.append(vw);
+    const endPress=()=>{pressing=false;if(deferDraw)setTimeout(()=>{if(deferDraw&&main&&main.isConnected){deferDraw=false;draw()}},0)};
+    vw.addEventListener('pointerdown',()=>{pressing=true;addEventListener('pointerup',endPress,{once:true});addEventListener('pointercancel',endPress,{once:true})},true);
     if(!groups.length)groups=[newGroup()];migrateOld();loadLogoAR();show(step);
   }
   function show(i){step=i;if(simple){$('#steps').innerHTML='';if(step<1)step=1}else setSteps(STEPS,step,show,j=>j===1?total()>0:false);draw()}
-  function draw(){if(!main)return;if(simple){drawSimple();return}side.style.display='';drawPapers();drawSide()}
+  function draw(){deferDraw=false;if(!main)return;if(simple){drawSimple();return}side.style.display='';drawPapers();drawSide()}
   function drawPapers(){
     const G=geo(),st=document.documentElement.style,sc=main.scrollTop;
     st.setProperty('--pw',G.W+'mm');st.setProperty('--ph',G.H+'mm');st.setProperty('--mt','0');st.setProperty('--mb','0');st.setProperty('--ml','0');st.setProperty('--mr','0');
@@ -1299,10 +1304,10 @@ VIEWS.photo=(()=>{
     if(hh&&hdr.H){
       const h=el('div',{class:'ph',style:`position:absolute;left:${G.ml}mm;top:${G.mt}mm;width:${G.bw}mm;height:${hdr.H-(g.lay.hgap??3)}mm`});
       if(hdr.logo)h.append(el('img',{class:'lg',src:S.logo,style:`width:${hdr.logo.w}mm;height:${hdr.logo.h}mm;margin-bottom:${LGAP}mm`}));
-      const t=el('div',{class:'t',contentEditable:'true',spellcheck:false,'data-ph':'หัวเรื่อง'},g.title);
-      t.addEventListener('input',()=>{g.title=t.innerText.replace(/\n+/g,' ');changed()});t.addEventListener('blur',()=>draw());t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}});
-      const s=el('div',{class:'s',contentEditable:'true',spellcheck:false,'data-ph':'รายละเอียด (Enter = ขึ้นบรรทัดใหม่)',style:hdr.lines.some(l=>l.gap)?`margin-top:${TGAP}mm`:''},g.sub);
-      s.addEventListener('input',()=>{g.sub=s.innerText.replace(/\n$/,'');changed()});s.addEventListener('blur',()=>draw());
+      let t0=g.title;const t=el('div',{class:'t',contentEditable:'true',spellcheck:false,'data-ph':'หัวเรื่อง'},g.title);
+      t.addEventListener('focus',()=>{t0=g.title});t.addEventListener('input',()=>{g.title=t.innerText.replace(/\n+/g,' ');changed()});t.addEventListener('blur',()=>{if(g.title!==t0)deferBlur()});t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}});
+      let s0=g.sub;const s=el('div',{class:'s',contentEditable:'true',spellcheck:false,'data-ph':'รายละเอียด (Enter = ขึ้นบรรทัดใหม่)',style:hdr.lines.some(l=>l.gap)?`margin-top:${TGAP}mm`:''},g.sub);
+      s.addEventListener('focus',()=>{s0=g.sub});s.addEventListener('input',()=>{g.sub=s.innerText.replace(/\n$/,'');changed()});s.addEventListener('blur',()=>{if(g.sub!==s0)deferBlur()});
       if(!hdr.noText)h.append(t,s);pp.append(h);
     }
     L.slots.forEach((sl,i)=>{
@@ -1704,10 +1709,11 @@ VIEWS.photo=(()=>{
     catch(e){console.error(e);toast('ใส่รูปไม่สำเร็จ: '+(e.message||e),1)}
   }
   async function makeInto(pkg,mode,set){
-      const out=new Map(pkg),mp=mainPart(out),doc=xparse(out.get(mp)),body=xkid(doc.documentElement,NS.w,'body'),rels=xparse(out.get(relsPath(mp))),ct=xparse(out.get('[Content_Types].xml'));
+      const out=new Map(pkg),mp=mainPart(out),doc=xparse(out.get(mp)),body=xkid(doc.documentElement,NS.w,'body'),rp=relsPath(mp),rels=xparse(out.get(rp)||`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS.rel}"/>`),ct=xparse(out.get('[Content_Types].xml'));
       const ensureCt=(ext,type)=>{if(!xall(ct.documentElement,NS.ct,'Default').some(e=>e.getAttribute('Extension').toLowerCase()===ext)){const e=ct.createElementNS(NS.ct,'Default');e.setAttribute('Extension',ext);e.setAttribute('ContentType',type);ct.documentElement.insertBefore(e,ct.documentElement.firstChild)}};
       ensureCt('jpeg','image/jpeg');ensureCt('png','image/png');let n=0;const dir=dirOf(mp);
-      const addMedia=(bytes,ext)=>{const nm=`media/rp_${++n}.${ext}`;out.set(dir+nm,bytes);const id='rIdRP'+n,e=rels.createElementNS(NS.rel,'Relationship');e.setAttribute('Id',id);e.setAttribute('Type',T_IMG);e.setAttribute('Target',nm);rels.documentElement.appendChild(e);return id};
+      const usedRids=new Set([...rels.documentElement.children].map(e=>e.getAttribute('Id')));
+      const addMedia=(bytes,ext)=>{do{n++}while(out.has(dir+`media/rp_${n}.${ext}`)||usedRids.has('rIdRP'+n));const nm=`media/rp_${n}.${ext}`;out.set(dir+nm,bytes);const id='rIdRP'+n;usedRids.add(id);const e=rels.createElementNS(NS.rel,'Relationship');e.setAttribute('Id',id);e.setAttribute('Type',T_IMG);e.setAttribute('Target',nm);rels.documentElement.appendChild(e);return id};
       const maxPic=Math.max(0,...xall(body,NS.wp,'docPr').map(d=>+d.getAttribute('id')||0));
       const b=await bodyXml(addMedia,set,maxPic+1);
       const frag=xml=>{const d=xparse(`<w:root ${NS_DOC}>${xml}</w:root>`);return [...d.documentElement.childNodes].map(nd=>doc.importNode(nd,true))};
@@ -1778,12 +1784,13 @@ VIEWS.strip=(()=>{
   const machineList=()=>machines.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const groups=()=>{const out=[];photos.forEach((p,i)=>{if(i===0||cuts.has(key(p)))out.push({start:i,key:key(p),items:[]});out.at(-1).items.push(p)});
     out.forEach((g,i)=>{const [name,model='']=((names[g.key]??machineList()[i]??`เครื่อง ${i+1}`)+'').split('|').map(x=>x.trim());g.name=name;g.model=model;g.use=g.items.filter(p=>!excluded.has(key(p)));g.pages=Math.max(1,Math.ceil(g.use.length/PER()))});return out};
-  const saveState=()=>{undoStack.push({cuts:[...cuts],excluded:[...excluded],names:{...names},titles:{...titles},adj:JSON.parse(JSON.stringify(adj)),order:all.map(key)});if(undoStack.length>100)undoStack.shift()};
+  let savedClean=false;
+  const saveState=()=>{savedClean=false;undoStack.push({cuts:[...cuts],excluded:[...excluded],names:{...names},titles:{...titles},adj:JSON.parse(JSON.stringify(adj)),order:all.map(key)});if(undoStack.length>100)undoStack.shift()};
   function undo(){const s=undoStack.pop();if(!s)return;cuts=new Set(s.cuts);excluded=new Set(s.excluded);names=s.names;titles=s.titles||{};adj=s.adj||{};if(s.order)reorder(s.order);draw()}
   function revoke(){for(const p of all){if(p.url)URL.revokeObjectURL(p.url);if(p.thumb)URL.revokeObjectURL(p.thumb)}all=[];photos=[]}
   const isImage=f=>/^image\//i.test(f.type)||/\.(jpe?g|png|webp|bmp|gif|tiff?)$/i.test(f.name);
   async function load(files){
-    const id=++loadId,imgs=files.filter(isImage);imgs.sort((a,b)=>(a.lastModified-b.lastModified)||natCmp(a.name,b.name));revoke();
+    const id=++loadId,imgs=files.filter(isImage);imgs.sort((a,b)=>(a.lastModified-b.lastModified)||natCmp(a.name,b.name));revoke();savedClean=false;
     all=imgs.map((f,i)=>{const k=f.webkitRelativePath||f.name;return {f,i,key:k,folder:k.includes('/')?k.slice(0,k.lastIndexOf('/')):'',url:URL.createObjectURL(f),thumb:'',bad:false}});
     const pending=all.slice();photos=all.slice();hidden=new Set();cuts=new Set();excluded=new Set();names={};titles={};adj={};undoStack=[];step=0;sel=null;curG=0;result=null;skipped=files.length-imgs.length;draw();
     if(status)status.textContent=`กำลังทำภาพย่อ 0/${all.length}… (ข้าม ${files.length-imgs.length} ไฟล์ที่ไม่ใช่รูป)`;
@@ -1812,7 +1819,7 @@ VIEWS.strip=(()=>{
     backBtn=el('button',{class:'big',onclick:()=>{if(step>0)go(step-1)}},'← ขั้นก่อนหน้า');hintEl=el('span',{class:'hintx'},'');nextBtn=el('button',{class:'pri big',onclick:()=>nextFn&&nextFn()},'ถัดไป →');
     root.append(el('div',{class:'sw-top'},el('b',{},'ทำรายงานรูปภาพ'),stepName,prog,status),main,el('div',{class:'sw-foot'},backBtn,hintEl,nextBtn));draw();
   }
-  function leave(){loadId++;revoke();root=null;main=null;status=null}
+  function leave(){loadId++;savedClean=false;revoke();root=null;main=null;status=null}
   async function pickAndLoad(){const fs=await pickFolder('image/*,video/*');if(fs.length)await load(fs)}
   function setMachines(v){machines=v;draw()}
   function undoBtnEl(){return el('button',{onclick:undo},'↶ เลิกทำล่าสุด')}
@@ -1839,7 +1846,7 @@ VIEWS.strip=(()=>{
     const cnt=el('div',{class:'sw-card inf'},'');
     const upd=()=>{const n=machineList().length;cnt.textContent=n?`${n} เครื่อง`:'ยังไม่มีรายชื่อเครื่อง';setNext('ถัดไป →',n>0,n?'':'พิมพ์ชื่ออย่างน้อย 1 เครื่อง',()=>go(2))};
     main.append(...h('งานนี้มีกี่เครื่อง ชื่ออะไร','พิมพ์ชื่อเครื่องบรรทัดละเครื่อง เรียงตามลำดับที่ช่างถ่าย ใส่รุ่นได้โดยพิมพ์ “ชื่อ | รุ่น”'),
-      el('textarea',{rows:8,value:machines,placeholder:'ชื่อเครื่องที่ 1 | รุ่น\nชื่อเครื่องที่ 2 | รุ่น\nชื่อเครื่องที่ 3 | รุ่น',oninput:e=>{machines=e.target.value;upd()}}),cnt,
+      el('textarea',{rows:8,value:machines,placeholder:'ชื่อเครื่องที่ 1 | รุ่น\nชื่อเครื่องที่ 2 | รุ่น\nชื่อเครื่องที่ 3 | รุ่น',oninput:e=>{machines=e.target.value;savedClean=false;upd()}}),cnt,
       el('p',{class:'sw-sub'},'งานที่มีเครื่องเดียว พิมพ์ชื่อเครื่องเดียวได้เลย ถ้าไม่มีชื่อ ให้พิมพ์ชื่องานแทน'));
     upd();
   }
@@ -1922,7 +1929,7 @@ VIEWS.strip=(()=>{
   function easyMove(from,to){if(from===to||from<0||to<0)return;moveInGroup(0,from,to);sel=null;draw()}
   function e1(){
     const g=groups()[0];if(!g){go(0);return}
-    const subs=new Set(all.map(p=>p.folder)).size,ti=el('input',{type:'text',value:easyTitle,placeholder:'พิมพ์หัวเรื่องของรายงาน',oninput:e=>{easyTitle=e.target.value}});
+    const subs=new Set(all.map(p=>p.folder)).size,ti=el('input',{type:'text',value:easyTitle,placeholder:'พิมพ์หัวเรื่องของรายงาน',oninput:e=>{easyTitle=e.target.value;savedClean=false}});
     main.append(el('div',{class:'ez-title'},el('b',{},'หัวเรื่อง:'),ti),fmtControls(),
       el('div',{class:'ez-help'},el('span',{},'❌ กด ✕ มุมรูป = ไม่ใช้รูปนั้น'),el('span',{},'🔀 ย้ายรูป: กดรูป แล้วกดรูปตำแหน่งที่จะวาง (หรือลากไปวาง)'),el('span',{},'🖼 รูปมีป้าย “แนวนอน” กดป้ายเพื่อปรับ'),el('span',{},'↶ กดผิด กด “เลิกทำ”')));
     if(subs>1)main.append(el('div',{class:'sw-card wn'},`⚠ โฟลเดอร์ “${jobName}” มีโฟลเดอร์ย่อย ${subs} โฟลเดอร์ รูปทั้งหมดจะรวมเป็นรายงานเดียว ถ้าเลือกผิด กด “← เลือกงานอื่น”`));
@@ -1954,15 +1961,15 @@ VIEWS.strip=(()=>{
     download(name,blob);return {name,where:'ในโฟลเดอร์ Downloads (ดาวน์โหลด) ของเครื่องนี้'}}
   function easyDone(r,extra){dialog('บันทึกเสร็จแล้ว',el('div',{class:'ez-done'},el('div',{class:'ok'},'✓'),el('div',{class:'fn'},'📄 '+r.name),el('p',{},r.where),extra?el('p',{class:'note'},extra):null,el('p',{class:'note'},'เปิดไฟล์ใน Word ตรวจอีกครั้งก่อนส่งลูกค้า')),[['ตกลง',true]])}
   async function saveEasy(){const g=groups()[0];if(!g||!g.use.length){toast('ไม่มีรูปที่จะใช้',1);return}if(!easyTitle.trim()&&!await dialog('ยังไม่มีหัวเรื่อง',el('p',{},'รายงานจะไม่มีหัวเรื่อง ต้องการบันทึกต่อไหม?'),[['บันทึกต่อ',true],['กลับไปพิมพ์หัวเรื่อง',false]]))return;
-    try{const blob=await busy('กำลังสร้างไฟล์ Word…',()=>docxOf(g));const r=await saveBlob(blob,(safe(easyTitle)||safe(jobName)||'รายงานรูป')+'.docx');if(r)easyDone(r)}catch(e){console.error(e);toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}}
+    try{const blob=await busy('กำลังสร้างไฟล์ Word…',()=>docxOf(g));const r=await saveBlob(blob,(safe(easyTitle)||safe(jobName)||'รายงานรูป')+'.docx');if(r){savedClean=true;easyDone(r)}}catch(e){console.error(e);toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}}
   async function appendEasy(){const g=groups()[0];if(!g||!g.use.length)return;
     const [f]=await pickFiles('.docx');if(!f)return;let pkg;try{pkg=await readDocx(f)}catch(e){toast(e.message||'เปิดไฟล์ Word ไม่ได้',1);return}
     const how=await dialog('ใส่รูปลงรายงาน Word เดิม',el('div',{},el('p',{},`ไฟล์: ${f.name}`),el('p',{},`รูป ${g.use.length} รูป (${g.pages} หน้า) จะใส่ต่อท้ายไฟล์ ขึ้นหน้าใหม่`),el('p',{class:'note'},'ไฟล์เดิมไม่ถูกแก้ จะได้ไฟล์ใหม่ชื่อลงท้าย “(ใส่รูป)”')),[['ใส่ต่อท้ายไฟล์',1],['เลือกตำแหน่งเอง…',2],['ยกเลิก',0]]);
     if(how===2){insertFlow({pkg,fname:f.name});return}if(how!==1)return;
-    try{const blob=await busy('กำลังใส่รูปลงไฟล์ Word…',set=>insertInto(pkg,-1,[g],set));const r=await saveBlob(blob,f.name.replace(/\.docx$/i,'')+' (ใส่รูป).docx');if(r)easyDone(r,'ไฟล์เดิมไม่ถูกแก้')}catch(e){console.error(e);toast('ใส่รูปไม่สำเร็จ: '+(e.message||e),1)}}
+    try{const blob=await busy('กำลังใส่รูปลงไฟล์ Word…',set=>insertInto(pkg,-1,[g],set));const r=await saveBlob(blob,f.name.replace(/\.docx$/i,'')+' (ใส่รูป).docx');if(r){savedClean=true;easyDone(r,'ไฟล์เดิมไม่ถูกแก้')}}catch(e){console.error(e);toast('ใส่รูปไม่สำเร็จ: '+(e.message||e),1)}}
   function toggleCut(p){if(p.i===0)return;saveState();cuts.has(key(p))?cuts.delete(key(p)):cuts.add(key(p));draw()}
   async function pickLogo(){return pickAndSetLogo()}
-  function preview(gi){const g=groups()[gi];if(!g)return;let pg=0;const modal=el('div',{class:'ov'}),box=el('div',{class:'dlg',style:'max-width:900px'},el('div',{style:'display:flex;gap:8px;align-items:center;margin-bottom:8px'},el('b',{},g.name),el('span',{class:'note'},`${g.pages} หน้า`),el('button',{onclick:()=>{pg=Math.max(0,pg-1);drawPage()}},'◀'),el('span',{class:'pg'},''),el('button',{onclick:()=>{pg=Math.min(g.pages-1,pg+1);drawPage()}},'▶'),el('button',{style:'margin-left:auto',onclick:()=>modal.remove()},'ปิด')));modal.append(box);document.body.append(modal);const drawPage=()=>{box.querySelector('.pg').textContent=`หน้า ${pg+1}/${g.pages}`;const canvas=el('canvas');canvas.width=794;canvas.height=1123;canvas.style.cssText='display:block;max-height:75vh;max-width:100%;margin:auto';const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);const showHdr=hdrMode==='all'||(hdrMode==='first'&&pg===0);if(showHdr&&logo){const img=new Image();img.onload=()=>{const k=Math.min(189/img.width,50/img.height);c.drawImage(img,45,38,img.width*k,img.height*k)};img.src=URL.createObjectURL(logo.file)}c.fillStyle='#000';c.textAlign='center';c.font=`${fmt.bold?'bold ':''}${Math.round(fmt.size*32/18)}px "${fmt.font}","Angsana New",serif`;if(showHdr)c.fillText(titleOf(g),397,135);applyLay();const top=showHdr?159:40,G=geom(),NC=lay.cols,cp=G.cellW/15,rp=G.rowH/15,pw=G.pw/15,ph=G.ph/15,P=PER();const use=g.use.slice(pg*P,pg*P+P);use.forEach((p,i)=>{const x=45+(i%NC)*cp+(cp-pw)/2,y=top+Math.floor(i/NC)*rp+(rp-ph)/2;const im=new Image();im.onload=()=>drawBox(c,im,x,y,pw,ph,adj[key(p)]||{});im.src=p.url});canvas.style.cursor='pointer';canvas.title='คลิกรูปเพื่อปรับส่วนที่แสดง';canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),k=canvas.width/r.width,col=Math.floor(((e.clientX-r.left)*k-45)/cp),row=Math.floor(((e.clientY-r.top)*k-top)/rp);if(col<0||col>=NC||row<0||row>=lay.rows)return;const p=use[row*NC+col];if(p)adjustPhoto(p).then(ok=>{if(ok)drawPage()})};box.querySelector('canvas')?.remove();box.append(canvas)};drawPage()}
+  function preview(gi){const g=groups()[gi];if(!g)return;let pg=0;const modal=el('div',{class:'ov'}),box=el('div',{class:'dlg',style:'max-width:900px'},el('div',{style:'display:flex;gap:8px;align-items:center;margin-bottom:8px'},el('b',{},g.name),el('span',{class:'note'},`${g.pages} หน้า`),el('button',{onclick:()=>{pg=Math.max(0,pg-1);drawPage()}},'◀'),el('span',{class:'pg'},''),el('button',{onclick:()=>{pg=Math.min(g.pages-1,pg+1);drawPage()}},'▶'),el('button',{style:'margin-left:auto',onclick:()=>modal.remove()},'ปิด')));modal.append(box);document.body.append(modal);const drawPage=()=>{box.querySelector('.pg').textContent=`หน้า ${pg+1}/${g.pages}`;const canvas=el('canvas');canvas.width=794;canvas.height=1123;canvas.style.cssText='display:block;max-height:75vh;max-width:100%;margin:auto';const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);const showHdr=hdrMode==='all'||(hdrMode==='first'&&pg===0);if(showHdr&&logo){const img=new Image(),lu=URL.createObjectURL(logo.file);img.onload=()=>{URL.revokeObjectURL(lu);const k=Math.min(189/img.width,50/img.height);c.drawImage(img,45,38,img.width*k,img.height*k)};img.onerror=()=>URL.revokeObjectURL(lu);img.src=lu}c.fillStyle='#000';c.textAlign='center';c.font=`${fmt.bold?'bold ':''}${Math.round(fmt.size*32/18)}px "${fmt.font}","Angsana New",serif`;if(showHdr)c.fillText(titleOf(g),397,135);applyLay();const top=showHdr?159:40,G=geom(),NC=lay.cols,cp=G.cellW/15,rp=G.rowH/15,pw=G.pw/15,ph=G.ph/15,P=PER();const use=g.use.slice(pg*P,pg*P+P);use.forEach((p,i)=>{const x=45+(i%NC)*cp+(cp-pw)/2,y=top+Math.floor(i/NC)*rp+(rp-ph)/2;const im=new Image();im.onload=()=>drawBox(c,im,x,y,pw,ph,adj[key(p)]||{});im.src=p.url});canvas.style.cursor='pointer';canvas.title='คลิกรูปเพื่อปรับส่วนที่แสดง';canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),k=canvas.width/r.width,col=Math.floor(((e.clientX-r.left)*k-45)/cp),row=Math.floor(((e.clientY-r.top)*k-top)/rp);if(col<0||col>=NC||row<0||row>=lay.rows)return;const p=use[row*NC+col];if(p)adjustPhoto(p).then(ok=>{if(ok)drawPage()})};box.querySelector('canvas')?.remove();box.append(canvas)};drawPage()}
   const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   // ตัดตามกรอบ: a.fx/a.fy (0..1, ค่าเริ่มต้น .5 = กึ่งกลาง) บอกว่าจะเก็บส่วนไหนของรูปไว้
   function cropOf(w,h,a={}){const I=w/h,fx=a.fx??.5,fy=a.fy??.5;if(I>BOXR){const c=1-BOXR/I;return `<a:srcRect l="${Math.round(c*fx*100000)}" r="${Math.round(c*(1-fx)*100000)}"/>`}if(I<BOXR){const c=1-I/BOXR;return `<a:srcRect t="${Math.round(c*fy*100000)}" b="${Math.round(c*(1-fy)*100000)}"/>`}return ''}
@@ -1987,7 +1994,7 @@ VIEWS.strip=(()=>{
     const pr=dialog('ปรับรูปในรายงาน',el('div',{style:'text-align:center'},wrap,note,el('div',{style:'display:flex;gap:6px;justify-content:center;margin-top:8px'},btnFit,btnReset)),[['ตกลง',true],['ยกเลิก',false]]);setTimeout(place,30);
     const ok=await pr;if(ok){saveState();if(fit||fx!==.5||fy!==.5)adj[k]={fx,fy,fit};else delete adj[k];draw()}return !!ok}
   const pic=(id,rid,crop,line,cx=CW,cy=CH)=>`<w:r><w:rPr><w:noProof/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${id}" name="Picture ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/>${crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${line}</pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
-  async function prepPhoto(f){const a=await createImageBitmap(f);let raw=null;try{raw=await createImageBitmap(f,{imageOrientation:'none'})}catch(e){}const ext=(f.name.match(/\.(\w+)$/)||[])[1]?.toLowerCase(),valid=/^(jpe?g|png)$/.test(ext)&&(!raw||raw.width===a.width&&raw.height===a.height),big=Math.max(a.width,a.height)>1400;if(valid&&!big){const r={bytes:new Uint8Array(await f.arrayBuffer()),ext:ext==='png'?'png':'jpg',w:a.width,h:a.height};a.close?.();raw?.close?.();return r}const k=big?1280/Math.max(a.width,a.height):1,c=el('canvas');c.width=Math.max(1,Math.round(a.width*k));c.height=Math.max(1,Math.round(a.height*k));c.getContext('2d').drawImage(a,0,0,c.width,c.height);a.close?.();raw?.close?.();return {bytes:new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',.85))).arrayBuffer()),ext:'jpg',w:c.width,h:c.height}}
+  async function prepPhoto(f){const a=await createImageBitmap(f);let raw=null;try{raw=await createImageBitmap(f,{imageOrientation:'none'})}catch(e){}const ext=(f.name.match(/\.(\w+)$/)||[])[1]?.toLowerCase(),valid=/^(jpe?g|png)$/.test(ext)&&(!raw||raw.width===a.width&&raw.height===a.height),big=Math.max(a.width,a.height)>1400;if(valid&&!big){const r={bytes:new Uint8Array(await f.arrayBuffer()),ext:ext==='png'?'png':'jpg',w:a.width,h:a.height};a.close?.();raw?.close?.();return r}const k=big?1280/Math.max(a.width,a.height):1,c=el('canvas');c.width=Math.max(1,Math.round(a.width*k));c.height=Math.max(1,Math.round(a.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(a,0,0,c.width,c.height);a.close?.();raw?.close?.();return {bytes:new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',.85))).arrayBuffer()),ext:'jpg',w:c.width,h:c.height}}
   const picLine='<a:ln w="9525"><a:solidFill><a:srgbClr val="555555"/></a:solidFill></a:ln>';
   async function tableXml(g,add,id0){applyLay();const G=geom(),NC=lay.cols,lastW=TBLW-G.cellW*(NC-1);const use=g.use;let id=id0;
     const logoRun=logo&&hdrMode!=='none'?pic(id++,add(logo.bytes,logo.ext),'','',1800000,Math.round(1800000*logo.height/logo.width)):'';
@@ -2007,7 +2014,7 @@ VIEWS.strip=(()=>{
   async function buildAll(progress){const out=[];const gs=groups().filter(g=>g.use.length);for(let i=0;i<gs.length;i++){progress?.(`กำลังสร้าง Word ${i+1}/${gs.length}: ${gs[i].name}`);await tick();out.push({name:`${String(i+1).padStart(2,'0')} ${safe(titleOf(gs[i]))}.docx`,blob:await docxOf(gs[i]),n:gs[i].use.length,group:gs[i]})}return out}
   async function exportReports(){if(!photos.length){toast('เลือกโฟลเดอร์รูปก่อน',1);return}let dir=null;if(window.showDirectoryPicker){try{dir=await window.showDirectoryPicker({mode:'readwrite'})}catch(e){if(e.name==='AbortError')return}}
     try{const out=await busy('กำลังสร้าง Word…',async set=>buildAll(set));let where='';if(dir){for(const o of out){const fh=await dir.getFileHandle(o.name,{create:true}),w=await fh.createWritable();await w.write(o.blob);await w.close()}where=`บันทึกในโฟลเดอร์ที่คุณเลือก: ${dir.name}`}else{const entries=new Map();for(const o of out)entries.set(o.name,new Uint8Array(await o.blob.arrayBuffer()));download('รายงานรายเครื่อง.zip',await zip(entries,'application/zip'));where='ได้ไฟล์ ZIP ชื่อ รายงานรายเครื่อง.zip ในโฟลเดอร์ Downloads ของเครื่อง (แตกไฟล์ก่อนเปิดใน Word)'}
-      result={files:out.map(o=>({name:o.name,n:o.n})),where};step=5;sel=null;draw()}
+      savedClean=true;result={files:out.map(o=>({name:o.name,n:o.n})),where};step=5;sel=null;draw()}
     catch(e){console.error(e);toast('ส่งออกไม่สำเร็จ: '+(e.message||e),1)}}
   async function setLogoFile(f){try{const b=await createImageBitmap(f);logo={file:f,width:b.width,height:b.height,bytes:new Uint8Array(await f.arrayBuffer()),ext:/png/i.test(f.type)||/\.png$/i.test(f.name)?'png':'jpg'};b.close?.();
     if(logo.bytes.length>1500000||!ls.set('stripLogo',{b64:u8b64(logo.bytes),ext:logo.ext,w:logo.width,h:logo.height}))toast('ใส่โลโก้แล้ว (แต่จำไว้ในเครื่องไม่ได้ ไฟล์ใหญ่เกิน)');draw();return true}catch(e){toast('เปิดโลโก้ไม่ได้',1);return false}}
@@ -2038,19 +2045,19 @@ VIEWS.strip=(()=>{
     return {items,total:topKids(body).length}}
   const govSect=el=>{for(let n=el.nextSibling;n;n=n.nextSibling){if(n.nodeType!==1||n.namespaceURI!==NS.w)continue;if(n.localName==='sectPr')return n;if(n.localName==='p'){const pp=xkid(n,NS.w,'pPr'),s=pp&&xkid(pp,NS.w,'sectPr');if(s)return s}}return null};
   async function insertInto(pkg,afterIdx,gsel,progress){
-    const out=new Map(pkg),mp=mainPart(out),dir=dirOf(mp),doc=xparse(out.get(mp)),body=xkid(doc.documentElement,NS.w,'body'),rels=xparse(out.get(relsPath(mp))),ct=xparse(out.get('[Content_Types].xml'));
+    const out=new Map(pkg),mp=mainPart(out),dir=dirOf(mp),doc=xparse(out.get(mp)),body=xkid(doc.documentElement,NS.w,'body'),rels=xparse(out.get(relsPath(mp))||`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS.rel}"/>`),ct=xparse(out.get('[Content_Types].xml'));
     const kids=topKids(body),target=kids[afterIdx<0?kids.length-1:afterIdx];if(!target)throw Error('ไม่พบตำแหน่งที่จะแทรก');
     const ensureCt=(ext,type)=>{if(!xall(ct.documentElement,NS.ct,'Default').some(e=>e.getAttribute('Extension').toLowerCase()===ext)){const e=ct.createElementNS(NS.ct,'Default');e.setAttribute('Extension',ext);e.setAttribute('ContentType',type);ct.documentElement.insertBefore(e,ct.documentElement.firstChild)}};
-    const addOverride=(part,type)=>{const e=ct.createElementNS(NS.ct,'Override');e.setAttribute('PartName','/'+part);e.setAttribute('ContentType',type);ct.documentElement.appendChild(e)};
-    const addRel=(id,type,tg)=>{const e=rels.createElementNS(NS.rel,'Relationship');e.setAttribute('Id',id);e.setAttribute('Type',type);e.setAttribute('Target',tg);rels.documentElement.appendChild(e)};
+    const addOverride=(part,type)=>{if(xall(ct.documentElement,NS.ct,'Override').some(e=>e.getAttribute('PartName')==='/'+part))return;const e=ct.createElementNS(NS.ct,'Override');e.setAttribute('PartName','/'+part);e.setAttribute('ContentType',type);ct.documentElement.appendChild(e)};
+    const usedRids=new Set([...rels.documentElement.children].map(e=>e.getAttribute('Id'))),nextRid=pre=>{let i=1;while(usedRids.has(pre+i))i++;usedRids.add(pre+i);return pre+i},addRel=(id,type,tg)=>{usedRids.add(id);const e=rels.createElementNS(NS.rel,'Relationship');e.setAttribute('Id',id);e.setAttribute('Type',type);e.setAttribute('Target',tg);rels.documentElement.appendChild(e)};
     ensureCt('jpg','image/jpeg');ensureCt('jpeg','image/jpeg');ensureCt('png','image/png');let n=0;
-    const addMedia=(bytes,ext)=>{const nm=`media/rp_${++n}.${ext}`;out.set(dir+nm,bytes);const id='rIdRP'+n;addRel(id,T_IMG,nm);return id};
+    const addMedia=(bytes,ext)=>{do{n++}while(out.has(dir+`media/rp_${n}.${ext}`)||usedRids.has('rIdRP'+n));const nm=`media/rp_${n}.${ext}`;out.set(dir+nm,bytes);const id='rIdRP'+n;addRel(id,T_IMG,nm);return id};
     // หัว/ท้ายกระดาษเปล่า ให้หน้ารูปไม่รับหัวกระดาษของรายงาน (กันแถวรูปเลื่อนตกหน้า)
-    out.set(dir+'rp_hdr_blank.xml',te.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS_DOC2}><w:p><w:pPr>${SEC_TINY}</w:pPr></w:p></w:hdr>`));
-    out.set(dir+'rp_ftr_blank.xml',te.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS_DOC2}><w:p><w:pPr>${SEC_TINY}</w:pPr></w:p></w:ftr>`));
-    addRel('rIdRPH',T_HDR,'rp_hdr_blank.xml');addRel('rIdRPF',T_FTR,'rp_ftr_blank.xml');
-    addOverride(dir+'rp_hdr_blank.xml','application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml');addOverride(dir+'rp_ftr_blank.xml','application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml');
-    const refs=['default','even'].map(t=>`<w:headerReference w:type="${t}" r:id="rIdRPH"/>`).join('')+['default','even'].map(t=>`<w:footerReference w:type="${t}" r:id="rIdRPF"/>`).join('');
+    const hdrPart=dir+'rp_hdr_blank.xml',ftrPart=dir+'rp_ftr_blank.xml';if(!out.has(hdrPart))out.set(hdrPart,te.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS_DOC2}><w:p><w:pPr>${SEC_TINY}</w:pPr></w:p></w:hdr>`));
+    if(!out.has(ftrPart))out.set(ftrPart,te.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS_DOC2}><w:p><w:pPr>${SEC_TINY}</w:pPr></w:p></w:ftr>`));
+    const hdrId=[...rels.documentElement.children].find(e=>e.getAttribute('Type')===T_HDR&&e.getAttribute('Target')==='rp_hdr_blank.xml')?.getAttribute('Id')||(()=>{const id=nextRid('rIdRPH');addRel(id,T_HDR,'rp_hdr_blank.xml');return id})(),ftrId=[...rels.documentElement.children].find(e=>e.getAttribute('Type')===T_FTR&&e.getAttribute('Target')==='rp_ftr_blank.xml')?.getAttribute('Id')||(()=>{const id=nextRid('rIdRPF');addRel(id,T_FTR,'rp_ftr_blank.xml');return id})();
+    addOverride(hdrPart,'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml');addOverride(ftrPart,'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml');
+    const refs=['default','even'].map(t=>`<w:headerReference w:type="${t}" r:id="${hdrId}"/>`).join('')+['default','even'].map(t=>`<w:footerReference w:type="${t}" r:id="${ftrId}"/>`).join('');
     const frag=xml=>[...xparse(`<w:root ${NS_DOC2}>${xml}</w:root>`).documentElement.childNodes].map(nd=>doc.importNode(nd,true));
     let id=Math.max(0,...xall(body,NS.wp,'docPr').map(d=>+d.getAttribute('id')||0))+1,xml='';
     for(let k=0;k<gsel.length;k++){progress?.(`กำลังใส่รูปเครื่อง ${k+1}/${gsel.length}: ${gsel[k].name}`);await tick();const T=await tableXml(gsel[k],addMedia,id);id=T.next;if(k>0)xml+=`<w:p><w:pPr><w:pageBreakBefore/>${SEC_TINY}</w:pPr></w:p>`;xml+=T.xml}
@@ -2086,7 +2093,7 @@ VIEWS.strip=(()=>{
         foot(el('button',{onclick:()=>{scr=1;s1()}},'← ย้อนกลับ'),el('button',{class:'pri',disabled:pick===null,onclick:go},'แทรกรูปและบันทึก')))}
     async function go(){try{const sel=[...chosen].sort((a,b)=>a-b).map(i=>gs[i]);const blob=await busy('กำลังแทรกรูปลงไฟล์ Word…',set=>insertInto(pkg,pick,sel,set)),name=fname.replace(/\.docx$/i,'')+' (ใส่รูป).docx';
       let done=false;if(window.showSaveFilePicker){try{const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Word',accept:{'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx']}}]}),w=await h.createWritable();await w.write(blob);await w.close();done=true;toast(`บันทึกแล้ว: ${h.name}`)}catch(e){if(e.name==='AbortError')return}}
-      if(!done){download(name,blob);toast(`ได้ไฟล์ ${name} ในโฟลเดอร์ Downloads · ไฟล์เดิมไม่ถูกแก้ · เปิดตรวจใน Word`)}close()}catch(e){console.error(e);toast('แทรกรูปไม่สำเร็จ: '+(e.message||e),1)}}
+      if(!done){download(name,blob);toast(`ได้ไฟล์ ${name} ในโฟลเดอร์ Downloads · ไฟล์เดิมไม่ถูกแก้ · เปิดตรวจใน Word`)}savedClean=true;close()}catch(e){console.error(e);toast('แทรกรูปไม่สำเร็จ: '+(e.message||e),1)}}
     if(pkg&&gs.length===1){scr=2;s2()}else s1();
   }
   function saveCuts(){const data={type:'strip-cuts',list:machineList(),cuts:[...cuts],excluded:[...excluded],names,titles,hdrMode,lay,fmt,template,adj,order:all.map(key),folders:[...hidden]};download('การแบ่งเครื่อง.json',new Blob([JSON.stringify(data)],{type:'application/json'}))}
@@ -2094,8 +2101,8 @@ VIEWS.strip=(()=>{
   function setFiles(files){return load(files)}
   const _dbg={load:setFiles,state:()=>({all:all.length,photos:photos.length,files:photos.map(p=>({key:p.key,folder:p.folder,name:p.f.name,lastModified:p.f.lastModified})),groups:groups().map(g=>({start:g.start,name:g.name,model:g.model,n:g.use.length,pages:g.pages})),hidden:[...hidden]}),setMachines,setTemplate:v=>{template=v;draw()},toggleCut:i=>{if(photos[i])toggleCut(photos[i])},toggleExclude:i=>{if(photos[i]){saveState();excluded.has(key(photos[i]))?excluded.delete(key(photos[i])):excluded.add(key(photos[i]));draw()}},setHidden:a=>{hidden=new Set(a);applyFilter()},setAdj:(i,a)=>{if(photos[i]){adj[key(photos[i])]=a;draw()}},adjState:()=>adj,setLogoBlob:async blob=>{const f=new File([blob],'logo.png',{type:'image/png'});const b=await createImageBitmap(f);logo={file:f,width:b.width,height:b.height,bytes:new Uint8Array(await f.arrayBuffer()),ext:'png'};b.close?.()},buildAll,docxOf,draw,leave,go,insertInto:(pkg,idx,gi)=>{const gs=groups().filter(g=>g.use.length);return insertInto(pkg,idx,(gi||gs.map((_,i)=>i)).map(i=>gs[i]),()=>{})},bodyItems,setHdr:v=>{hdrMode=v;draw()},titlesState:()=>titles,order:()=>all.map(p=>p.key),moveInGroup,moveToGroup,exportReports};
   Object.assign(_dbg,{easyLoad:async(files,name)=>{jobDir=null;jobName=cleanJob(name);await load(files);easyTitle=jobName;step=1;sel=null;draw()},easyMove,easyState:()=>({easy,step,title:easyTitle,job:jobName,sel}),setEasyTitle:v=>{easyTitle=v},easyDocx:()=>docxOf(groups()[0]),appendEasyBlob:pkg=>insertInto(pkg,-1,[groups()[0]],()=>{})});
-  const easyView={title:'ทำรายงานรูป (แบบง่าย)',enter:app=>enter(app,true),leave,dirty:()=>false,_dbg};
-  return {title:'แถบรูปแบ่งเครื่อง',enter:app=>enter(app,false),leave,dirty:()=>false,_dbg,easyView};
+  const easyView={title:'ทำรายงานรูป (แบบง่าย)',enter:app=>enter(app,true),leave,dirty:()=>photos.length>0&&!savedClean,_dbg};
+  return {title:'แถบรูปแบ่งเครื่อง',enter:app=>enter(app,false),leave,dirty:()=>photos.length>0&&!savedClean,_dbg,easyView};
 })();
 VIEWS.easy=VIEWS.strip.easyView;
 
