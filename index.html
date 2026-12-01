@@ -137,7 +137,10 @@ label.ck input{margin-top:4px}
 #toast.err{background:var(--err)}
 #busy{position:fixed;inset:0;background:rgba(255,255,255,.6);z-index:65;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--accent);font-weight:700}
 #mobile{display:none}
-@media (max-width:700px){#mobile{display:flex;position:fixed;inset:0;background:#fff;z-index:99;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px}}
+@media (max-width:700px){#mobile{display:flex;position:fixed;inset:0;background:#fff;z-index:99;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px;overflow:auto}}
+#mobile .mbox{max-width:380px}#mobile h2{font-size:22px;margin:12px 0 8px}#mobile p{margin:8px 0;line-height:1.6}
+#mobile .mUrl{font-size:14px;color:var(--muted);word-break:break-all;user-select:all;background:#f3f4f6;border-radius:8px;padding:8px}
+#mobile .note{font-size:15px}#mobile button.big{min-height:52px;font-size:18px;margin-top:8px}
 /* หน้ากระดาษรูป */
 .pmain{background:#d9dde2}
 .paper{width:var(--pw);height:var(--ph);background:#fff;margin:0 auto 22px;box-shadow:0 2px 12px rgba(0,0,0,.18);padding:var(--mt) var(--mr) var(--mb) var(--ml);display:flex;flex-direction:column;overflow:hidden;color:#000;position:relative;font-family:var(--font)}
@@ -183,7 +186,17 @@ label.ck input{margin-top:4px}
 </style>
 </head>
 <body>
-<div id="mobile">เครื่องมือนี้ใช้บนคอมพิวเตอร์เท่านั้น<br>กรุณาเปิดไฟล์นี้บนคอมพิวเตอร์ด้วย Chrome หรือ Edge</div>
+<div id="mobile"><div class="mbox">
+  <div style="font-size:52px;line-height:1">💻</div>
+  <h2>เครื่องมือนี้ต้องใช้บนคอมพิวเตอร์</h2>
+  <p>เปิด <b>LINE บนคอมพิวเตอร์</b> แล้วกดลิงก์เดิมในแชตอีกครั้ง<br>(ใช้เบราว์เซอร์ Edge หรือ Chrome)</p>
+  <button class="pri big" id="mCopy" type="button">📋 คัดลอกลิงก์</button>
+  <p class="mUrl" id="mUrl"></p>
+  <p class="note">คัดลอกแล้วส่งให้ตัวเองใน LINE (Keep) หรืออีเมล แล้วเปิดบนคอม</p>
+</div></div>
+<script>(function(){var u=location.href,p=document.getElementById('mUrl'),b=document.getElementById('mCopy');p.textContent=u;
+b.onclick=function(){function ok(){b.textContent='✓ คัดลอกแล้ว'}function sel(){var r=document.createRange();r.selectNodeContents(p);var s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');ok()}catch(e){b.textContent='กดค้างที่ลิงก์ด้านล่างเพื่อคัดลอก'}}
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,sel);else sel()}})();</script>
 <header id="bar">
   <span class="brand" id="bHome" title="กลับหน้าแรก">🧰 ชุดเครื่องมือทำรายงาน</span>
   <span id="vtitle" class="where"></span>
@@ -1265,7 +1278,7 @@ VIEWS.photo=(()=>{
       el('span',{class:'lbl'},'ซูม'),...[[.5,'50%'],[.65,'65%'],[.75,'75%'],[1,'100%']].map(([z,t])=>el('button',{class:'sm'+(zoom===z?' on':''),onclick:()=>{zoom=z;ls.set('photoZoom',z);drawPapers()}},t)));
     main.append(bar);
     if(simple){if(moveSel)main.append(el('div',{class:'hint',style:'background:#fef3c7;border-color:#fcd34d;color:#78350f'},'🔀 เลือกรูปแล้ว → กดรูปที่ต้องการวางแทนที่ ',el('button',{class:'sm',onclick:()=>{moveSel=null;drawPapers()}},'ยกเลิก')));
-      else main.append(el('div',{class:'hint'},'✏️ กดที่หัวเรื่องบนหน้ากระดาษเพื่อแก้ · บนรูป: ✕ ลบ · ↻ หมุน · ✥ เลื่อนส่วนที่แสดง · ย้ายรูป: กดรูป แล้วกดตำแหน่งที่จะวาง'))}
+      else main.append(el('div',{class:'hint'},'✏️ กรอกหัวเรื่องที่แถบขวา (หรือกดบนหน้ากระดาษ) · บนรูป: ✕ ลบ · ↻ หมุน · ✥ เลื่อนส่วนที่แสดง · ย้ายรูป: กดรูป แล้วกดตำแหน่งที่จะวาง'))}
     else if(step===1)main.append(el('div',{class:'hint'},'👆 ลากรูปมาวางบนกลุ่มไหน รูปก็เข้ากลุ่มนั้น · ลากรูปบนหน้าเพื่อสลับลำดับ · คลิกหัวเรื่องหรือใต้รูปเพื่อพิมพ์'));
     if(step===2)main.append(el('div',{class:'hint'},'👆 คลิกหน้าของกลุ่มที่จะตั้งค่า แล้วปรับทางขวา · ปุ่ม ✥ บนรูปใช้เลื่อนส่วนที่แสดง'));
     papers=el('div',{style:`zoom:${zoom}`});main.append(papers);
@@ -1281,7 +1294,7 @@ VIEWS.photo=(()=>{
     const {g,gi,pg,np,hh,hdr,L,items}=P,G=geo(),base=numBase(gi);
     const pp=el('div',{class:'paper',style:'padding:0'});pp.dataset.g=gi;
     if(gi===active&&step===2)pp.style.outline='3px solid var(--accent)';
-    pp.addEventListener('click',()=>{if(active!==gi){active=gi;if(step===2)draw()}});
+    pp.addEventListener('click',()=>{if(active!==gi){active=gi;if(step===2)draw();else if(simple&&total())sideSimple()}});
     pp.append(el('span',{class:'gtag'},groups.length>1?`กลุ่ม ${gi+1} · หน้า ${pg+1}/${np}`:`หน้า ${pg+1}/${np}`));
     if(hh&&hdr.H){
       const h=el('div',{class:'ph',style:`position:absolute;left:${G.ml}mm;top:${G.mt}mm;width:${G.bw}mm;height:${hdr.H-(g.lay.hgap??3)}mm`});
@@ -1332,7 +1345,13 @@ VIEWS.photo=(()=>{
 
   /* ---------- แผงขวา ---------- */
   /* ---------- โหมดง่าย ---------- */
-  const EZCSS=`.pz-start{max-width:640px;margin:26px auto;padding:0 16px}.pz-start h2{font-size:20px;margin:18px 0 10px}.pz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.pz-card{text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;cursor:pointer;font:inherit;height:auto!important}.pz-card b{display:block;font-size:16px;margin:4px 0 2px}.pz-card span{font-size:12.5px;color:var(--muted)}.pz-card.on{border:2px solid var(--accent);background:#eff6ff}.pz-card img{max-height:28px;max-width:120px;display:block}.pz-drop{border:2px dashed #93c5fd;background:#f8fbff;border-radius:14px;padding:22px;text-align:center}.pz-drop .big{font-size:19px;padding:14px 30px;height:auto}.pz-drop ol{text-align:left;max-width:520px;margin:12px auto 0;font-size:14.5px;line-height:1.8}.pz-adv{display:flex;justify-content:flex-end;margin-top:20px}.pz-side h3{font-size:14px;margin:14px 0 6px}.pz-side .chips{display:flex;gap:6px;flex-wrap:wrap}.pz-side .chips button{min-width:44px}.pz-side .chips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}.pz-side .rw{display:flex;gap:8px;align-items:center;font-size:13px}.pz-side .rw span{min-width:92px}.pz-side .rw input{flex:1}.pz-side .rw b{min-width:44px;text-align:right}.pz-save button{width:100%;margin-top:8px}`;
+  const EZCSS=`.pz-start{max-width:640px;margin:26px auto;padding:0 16px}.pz-start h2{font-size:20px;margin:18px 0 10px}.pz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.pz-card{text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;cursor:pointer;font:inherit;height:auto!important}.pz-card b{display:block;font-size:16px;margin:4px 0 2px}.pz-card span{font-size:12.5px;color:var(--muted)}.pz-card.on{border:2px solid var(--accent);background:#eff6ff}.pz-card img{max-height:28px;max-width:120px;display:block}.pz-drop{border:2px dashed #93c5fd;background:#f8fbff;border-radius:14px;padding:22px;text-align:center}.pz-drop .big{font-size:19px;padding:14px 30px;height:auto}.pz-drop ol{text-align:left;max-width:520px;margin:12px auto 0;font-size:14.5px;line-height:1.8}.pz-adv{display:flex;justify-content:flex-end;margin-top:20px}.pz-side h3{font-size:14px;margin:14px 0 6px}.pz-side .chips{display:flex;gap:6px;flex-wrap:wrap}.pz-side .chips button{min-width:44px}.pz-side .chips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}.pz-side .rw{display:flex;gap:8px;align-items:center;font-size:13px}.pz-side .rw span{min-width:92px}.pz-side .rw input{flex:1}.pz-side .rw b{min-width:44px;text-align:right}.pz-save button{width:100%;margin-top:8px}`
+    // ตัวอักษรใหญ่ขึ้น/เข้มขึ้น เฉพาะหน้าทำรายงานรูป (ไม่กระทบเครื่องมืออื่นในชุด)
+    +`.pz-start .note,.pz-side .note{font-size:14.5px;color:#4b5563}.pz-start .pz-card span{font-size:14px;color:#4b5563}.pz-start .pz-card b{font-size:17px}
+.pz-side{font-size:15px}.pz-side h2{font-size:18px}.pz-side h3{font-size:15px;margin:16px 0 6px}.pz-side button{font-size:15px}.pz-side button.sm{font-size:14px;min-height:34px}.pz-side .rw{font-size:14.5px}.pz-side summary{font-size:15px!important}
+.pmain .hint{font-size:14.5px}.pmain .toolbar .lbl{font-size:14.5px;color:#4b5563}.pmain .toolbar button.sm{font-size:14px}.pmain .paper .gtag{font-size:12px;color:#5f6b7a}
+.pz-hdr{border:1px solid var(--line);border-radius:10px;padding:4px 10px 10px;margin-top:12px;background:#fafbfc}.pz-hdr h3{margin-top:8px!important}.pz-hdr label{display:block;font-size:14px;color:#4b5563;margin:8px 0 3px}.pz-hdr input{font-size:15px}
+.pz-notpl{margin-top:12px;font-size:14.5px;line-height:1.6}.pz-notpl p{margin:4px 0 8px}.pz-notpl b{font-size:15.5px}`;
   function drawSimple(){
     if(!$('#pzStyle'))document.head.append(el('style',{id:'pzStyle'},EZCSS));
     if(!total()){side.style.display='none';startScreen();return}
@@ -1345,7 +1364,11 @@ VIEWS.photo=(()=>{
     main.append(el('div',{class:'pz-start'},
       el('h2',{},'① รายงานของลูกค้าไหน?'),
       el('div',{class:'pz-cards'},...names.map(n=>card(n,tpls[n])),card('ทั่วไป (ค่าเริ่มต้น)',null,true)),
-      names.length?null:el('p',{class:'note'},'ยังไม่มีแบบของลูกค้า — ให้คนที่ดูแลกด “⚙ ตั้งค่าขั้นสูง” ตั้งหัวเรื่อง/โลโก้ แล้ว “บันทึกแม่แบบ” จะขึ้นเป็นการ์ดที่นี่'),
+      names.length?null:el('div',{class:'warnbox pz-notpl'},
+        el('b',{},'⚠️ เบราว์เซอร์นี้ยังไม่มีแบบรายงานของลูกค้า (หัวเรื่อง/โลโก้)'),
+        el('p',{},`แบบลูกค้าเก็บไว้ในเบราว์เซอร์ที่ตั้งไว้เท่านั้น — ตอนนี้เปิดด้วย ${/Edg\//.test(navigator.userAgent)?'Edge':/Chrome\//.test(navigator.userAgent)?'Chrome':'เบราว์เซอร์อื่น'} · ถ้าเคยใช้แล้วมีการ์ดลูกค้า ให้ปิดหน้านี้แล้วเปิดลิงก์ด้วยเบราว์เซอร์เดิม หรือนำเข้าไฟล์แม่แบบที่คนดูแลส่งให้`),
+        el('button',{class:'sm',onclick:async()=>{const [f]=await pickFiles('*');if(f)readWorkFile(f)}},'⬆ นำเข้าไฟล์แม่แบบ'),
+        el('p',{class:'note',style:'margin:6px 0 0'},'คนดูแล: ตั้งแบบใน “⚙ ตั้งค่าขั้นสูง” แล้ว “บันทึกแม่แบบ” · ส่งออกเป็นไฟล์ได้ที่เมนูแม่แบบ')),
       el('h2',{},'② เลือกโฟลเดอร์รูป'),
       el('div',{class:'pz-drop'},el('button',{class:'pri big',onclick:addFolder},'📂 เลือกโฟลเดอร์รูป'),
         el('ol',{},el('li',{},'ไปที่โฟลเดอร์ที่บอกไว้ แล้ว',el('b',{},'คลิกชื่อโฟลเดอร์ 1 ครั้ง'),' (ไม่ต้องเปิดเข้าไป)'),
@@ -1353,6 +1376,24 @@ VIEWS.photo=(()=>{
           el('li',{},'ถ้าถามต่อ กด ',el('b',{},'View files / ดูไฟล์'),' — ',el('u',{},'รูปไม่ได้ส่งขึ้นอินเทอร์เน็ต')))),
       el('div',{class:'pz-adv'},el('button',{class:'sm',onclick:()=>setSimple(false)},'⚙ ตั้งค่าขั้นสูง'))));
   }
+  /* หัวเรื่องในแถบขวา (โหมดง่าย): แยกบรรทัดรายละเอียด "ป้าย: ค่า" เป็นช่องกรอก · ค่าว่าง = ยังไม่ได้กรอก (เตือนก่อนบันทึก) */
+  const LBL=/^([^:：\n]{1,40}[:：])[ \t]*(.*)$/;
+  const subRows=g=>(g.sub||'').split('\n').map(s=>{const m=s.match(LBL);return m?{lab:m[1],val:m[2]}:{lab:'',val:s}});
+  function emptyFields(){const miss=[];groups.forEach((g,gi)=>{if(!g.photos.length)return;const pre=groups.length>1?`กลุ่ม ${gi+1} `:'';
+    if(!(g.title||'').trim())miss.push({gi,k:'t',name:pre+'หัวเรื่อง'});
+    subRows(g).forEach((r,i)=>{if(r.lab&&!r.val.trim())miss.push({gi,k:i,name:pre+r.lab.replace(/[:：]$/,'')})})});return miss}
+  async function guardEmpty(){const miss=emptyFields();if(!miss.length)return true;
+    const go=await dialog('หัวเรื่องยังกรอกไม่ครบ',el('div',{},el('p',{},'ยังไม่ได้กรอก: ',el('b',{},miss.map(m=>m.name).join(', '))),el('p',{class:'note'},'ถ้าบันทึกตอนนี้ รายงานจะมีช่องว่างตรงนั้นไปถึงลูกค้า')),[['กลับไปกรอก',false],['บันทึกทั้งที่ว่าง',true]]);
+    if(go)return true;active=miss[0].gi;sideSimple();const f=side.querySelector(`[data-f="${miss[0].k}"]`);if(f){f.focus();f.scrollIntoView({block:'center'})}return false}
+  function hdrFields(){const g=groups[active]||groups[0],rows=subRows(g);
+    const put=()=>{g.sub=rows.map(r=>r.lab?r.lab+' '+r.val:r.val).join('\n');changed();drawPapers()};
+    const mark=(inp,empty)=>{inp.style.borderColor=empty?'#e0a800':'';inp.style.background=empty?'#fffbea':''};
+    const ti=el('input',{type:'text',value:g.title||'','data-f':'t',placeholder:'หัวเรื่อง',oninput:e=>{g.title=e.target.value;mark(e.target,!e.target.value.trim());changed();drawPapers()}});mark(ti,!(g.title||'').trim());
+    const box=el('div',{class:'pz-hdr'},el('h3',{},'หัวเรื่องรายงาน'+(groups.length>1?` (กลุ่ม ${active+1})`:'')),el('label',{},'หัวเรื่อง'),ti);
+    rows.forEach((r,i)=>{if(!r.lab&&!r.val.trim())return;const inp=el('input',{type:'text',value:r.val,'data-f':i,placeholder:r.lab?'ยังไม่ได้กรอก':'',oninput:e=>{r.val=e.target.value;if(r.lab)mark(e.target,!r.val.trim());put()}});
+      if(r.lab)mark(inp,!r.val.trim());box.append(el('label',{},r.lab?r.lab.replace(/[:：]$/,''):`บรรทัด ${i+1}`),inp)});
+    if(groups.length>1)box.append(el('p',{class:'note',style:'margin:4px 0 0'},'กดหน้าของกลุ่มอื่นบนกระดาษ เพื่อแก้หัวเรื่องของกลุ่มนั้น'));
+    return box}
   function sideSimple(){
     side.innerHTML='';const L=groups[active]?.lay||groups[0].lay;
     const setAll=(k,v,full)=>{groups.forEach(g=>g.lay[k]=v);S.lay[k]=v;saveCur();full?draw():drawPapers()};
@@ -1362,6 +1403,7 @@ VIEWS.photo=(()=>{
     side.append(el('div',{class:'pz-side'},
       el('h2',{style:'margin-bottom:2px'},S.name&&templates()[S.name]?S.name:'ทำรายงานรูป'),el('p',{class:'note',style:'margin:0'},`${total()} รูป · ${np} หน้า`+(groups.length>1?` · ${groups.length} กลุ่ม`:'')),
       trash.length?el('button',{class:'sm',style:'margin-top:8px',onclick:()=>{const t=trash.pop();t.g.photos.splice(Math.min(t.idx,t.g.photos.length),0,t.p);changed();draw()}},`↶ เอารูปที่ลบคืน (${trash.length})`):null,
+      hdrFields(),
       el('h3',{},'รูปต่อหน้า'),chips([[[2,2],'4'],[[2,3],'6'],[[3,3],'9'],[[4,3],'12']],([c,r])=>L.cols===c&&L.rows===r,([c,r])=>{groups.forEach(g=>{g.lay.cols=c;g.lay.rows=r});S.lay.cols=c;S.lay.rows=r;saveCur();draw()}),
       el('h3',{},'หัวเรื่อง'),chips([[true,'ทุกหน้า'],[false,'หน้าแรกเท่านั้น']],v=>!!S.hdrAll===v,v=>{S.hdrAll=v;saveCur();draw()}),
       S.logo?el('h3',{},'โลโก้'):null,S.logo?chips([[true,'ทุกหน้า'],[false,'หน้าแรกเท่านั้น']],v=>logoNext()===v,v=>{S.logoAll=v;saveCur();draw()}):null,
@@ -1374,7 +1416,7 @@ VIEWS.photo=(()=>{
         el('label',{class:'ck',style:'margin-top:6px'},el('input',{type:'checkbox',checked:!!S.frame,onchange:e=>{S.frame=e.target.checked;saveCur();drawPapers()}}),'มีกรอบรูป'),
         el('button',{class:'sm',style:'margin-top:8px',onclick:()=>{const d=clone(LAY),keep={cols:L.cols,rows:L.rows};groups.forEach(g=>g.lay=Object.assign(clone(d),keep));S.lay=Object.assign(clone(d),keep);S.fit=DEF.fit;S.frame=DEF.frame;saveCur();draw()}},'กลับเป็นค่าเริ่มต้น')),
       el('div',{class:'grow'}),
-      el('div',{class:'pz-save'},el('button',{class:'pri big',onclick:saveDocx},'💾 บันทึก Word'),el('button',{class:'big',onclick:intoDocx},'📄 ใส่ลง Word ที่มีอยู่'),el('button',{onclick:()=>savePdf()},'บันทึกเป็น PDF')),
+      el('div',{class:'pz-save'},el('button',{class:'pri big',onclick:async()=>{if(await guardEmpty())saveDocx()}},'💾 บันทึก Word'),el('button',{class:'big',onclick:async()=>{if(await guardEmpty())intoDocx()}},'📄 ใส่ลง Word ที่มีอยู่'),el('button',{onclick:async()=>{if(await guardEmpty())savePdf()}},'บันทึกเป็น PDF')),
       el('div',{style:'display:flex;gap:6px;margin-top:12px;justify-content:space-between'},
         el('button',{class:'sm',onclick:async()=>{if(await confirmBox('เริ่มงานใหม่','ล้างรูปในหน้านี้ แล้วเลือกโฟลเดอร์ใหม่? (รูปต้นฉบับไม่ถูกลบ)','เริ่มใหม่')){reset();trash=[];await db.del('job:photo');draw()}}},'🗂 เริ่มงานใหม่'),
         el('button',{class:'sm',onclick:()=>setSimple(false)},'⚙ ตั้งค่าขั้นสูง'))));
