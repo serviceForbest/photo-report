@@ -984,7 +984,10 @@ VIEWS.kit=(()=>{
   let M=null,secs=[],rows=[],tray=[],T=null,tname='',sid=1,outName='',busyNow=false;
   let mainEl,sideEl;
   const TPL=()=>ls.get('kitTpl',{});
-  const saveTpl=()=>{if(!T||!tname)return;const all=TPL();all[tname]=T;ls.set('kitTpl',all)};
+  const saveTpl=()=>{if(!T||!tname)return;const all=TPL();all[tname]=T;ls.set('kitTpl',all);if(T.num)ls.set('kitNumLast',{...NUM0,...T.num})};
+  const KIT_KEY='ForbestKitPages';
+  function setKitInfo(doc,o){doc.getInfoDict().set(PDFLib.PDFName.of(KIT_KEY),PDFLib.PDFHexString.fromText(JSON.stringify(o)))}
+  function getKitInfo(doc){try{const v=doc.getInfoDict().lookup(PDFLib.PDFName.of(KIT_KEY));return v?JSON.parse(v.decodeText()):null}catch(e){return null}}
 
   /* ---------- ข้อความ ---------- */
   // PDF จาก "Microsoft Print to PDF" เก็บรหัสตัวอักษรผิด (หน้าตาถูก แต่อ่านข้อความออกมาเพี้ยน):
@@ -1185,7 +1188,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
   function viewBox(page){const box=page.getCropBox(),rot=((page.getRotation().angle%360)+360)%360,sw=rot===90||rot===270;
     return {box,rot,W:box.width,H:box.height,vw:sw?box.height:box.width,vh:sw?box.width:box.height,
       at:(px,py)=>{const W=box.width,H=box.height;const [x,y]=rot===90?[W-py,px]:rot===180?[W-px,H-py]:rot===270?[py,H-px]:[px,py];return [box.x+x,box.y+y]}}}
-  async function stampNum(out,page,n,bg){const N=T.num,v=viewBox(page),t=await textImg(out,String(n),N.size,N.font,false);
+  async function stampNum(out,page,n,bg,N=T.num){const v=viewBox(page),t=await textImg(out,String(n),N.size,N.font,false);
     const vx=v.vw-N.right*MM-t.w+2,vyTop=N.top*MM-t.base;   // มุมบนซ้ายของภาพ (นับจากบน)
     if(bg){const [bx,by]=v.at(vx-1,v.vh-vyTop-t.h+N.size*0.15);page.drawRectangle({x:bx,y:by,width:t.w+2,height:N.size*1.15,color:rgb(1,1,1),rotate:degrees(v.rot)})}
     const [x,y]=v.at(vx,v.vh-vyTop-t.h);page.drawImage(t.img,{x,y,width:t.w,height:t.h,rotate:degrees(v.rot)})}
@@ -1257,6 +1260,9 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     lastBuild={seq,tocN};
     set('กำลังใส่เลขหน้า…');await tick();
     for(const [x,p] of made)if(x.num&&x.n!=null)await stampNum(out,p,x.n,!!x.item&&T.num.bg!==false);
+    // จดเลขหน้าของทุกหน้าไว้ในไฟล์ → ปุ่ม “เปลี่ยนบางหน้า” รู้เลขหน้าแน่นอน
+    const pn=[];for(const [x] of made){pn.push(x.num&&x.n!=null?x.n:null);if(x.front&&x.main===M.tocIdx)for(let k=1;k<tocN;k++)pn.push(null)}
+    setKitInfo(out,{v:1,n:pn,num:{...NUM0,...T.num}});
     out.setTitle(outName);out.setCreator('ชุดเครื่องมือทำรายงาน');out.setProducer('ชุดเครื่องมือทำรายงาน');
     set('กำลังสร้างไฟล์…');await tick();return await out.save();
   }
@@ -1322,7 +1328,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
 
   /* ---------- หน้าจอ ---------- */
   function enter(app){mainEl=el('div',{class:'main'});sideEl=el('div',{class:'side'});app.append(el('div',{class:'view'},mainEl,sideEl));draw()}
-  function onDrop(fs){if(!M){const p=fs.filter(isPdf);if(p.length)setMain(p);return}addFiles(fs)}
+  function onDrop(fs){if(SW){if(fs.some(isPdf))swapOpen(fs);return}if(!M){const p=fs.filter(isPdf);if(p.length)setMain(p);return}addFiles(fs)}
   // หน้าต่างเรียงไฟล์เล่มหลัก: ภาพหน้าแรก + ▲▼
   async function orderParts(srcs){const list=[...srcs],box=el('div',{});
     const thumbOf=async x=>{if(!x.th){const t={id:-2,kind:'pdf',bytes:x.b,n:x.n};const c=await renderPdfPage(t,0,150);dropPjs(t);x.th=c.toDataURL('image/jpeg',.7)}return x.th};
@@ -1355,12 +1361,15 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     if(thumbs.has(key))im.src=thumbs.get(key);else renderPdfPage(M.item,p,220).then(c=>new Promise(r=>c.toBlob(r,'image/jpeg',.8))).then(b=>{const u=URL.createObjectURL(b);thumbs.set(key,u);im.src=u}).catch(()=>{});
     im.title=`หน้า ${p+1} ของ PDF จาก Word · คลิกเพื่อดูใหญ่`;im.onclick=async()=>{const c=await renderPdfPage(M.item,p,1400);c.style.cssText='max-width:86vw;max-height:76vh';dialog(`หน้า ${p+1}`,c,[['ปิด',true]])};return im}
     function draw(){
-    if(!mainEl)return;mainEl.innerHTML='';sideEl.innerHTML='';sideEl.classList.toggle('wide',!!M);
+    if(!mainEl)return;mainEl.innerHTML='';sideEl.innerHTML='';sideEl.classList.toggle('wide',!!M||!!SW);
+    if(SW){drawSwap();return}
     if(!M){mainEl.append(el('div',{class:'drop',style:'padding:60px 20px',onclick:pickMain},el('b',{style:'font-size:18px'},'① ใส่ PDF เล่มหลักที่เซฟจาก Word'),el('br'),
         'ไฟล์ที่มี ปก · สารบัญ · ตารางสรุป · หน้าคั่น (เปิด Word → ไฟล์ → บันทึกเป็น → PDF) · คลิกเพื่อเลือก หรือลากไฟล์มาวาง',el('br'),el('span',{style:'font-size:14px'},'เซฟแยกหลายไฟล์? เลือกไฟล์แรก (ปก) ก่อน แล้วกด “＋ เพิ่มไฟล์จาก Word อีก” ทางขวา ทีละไฟล์')));
       sideEl.append(el('h2',{},'รวมเล่ม PM'),el('p',{class:'note'},'ใช้แทนการรวมไฟล์ใน Foxit: ใส่ PDF จาก Word ตามด้วยไฟล์สแกนและหน้ารูป ระบบแทรกไฟล์หลังหน้าคั่น ใส่เลขหน้า และเติมเลขหน้าในสารบัญให้'),
         el('ol',{class:'note',style:'padding-left:18px'},el('li',{},'เซฟ Word เล่มหลักเป็น PDF (ไฟล์เดียว หรือแยกหลายไฟล์ก็ได้)'),el('li',{},'ใส่ไฟล์นั้นที่นี่'),el('li',{},'ใส่ไฟล์อื่นทั้งหมด (เลือกทั้งโฟลเดอร์ได้)'),el('li',{},'ตรวจว่าไฟล์อยู่ถูกส่วน แล้วกดบันทึก')),
-        el('button',{class:'pri big',onclick:pickMain},'📄 เลือก PDF เล่มหลัก'));return}
+        el('button',{class:'pri big',onclick:pickMain},'📄 เลือก PDF เล่มหลัก'),
+        el('section',{style:'margin-top:18px'},el('b',{},'หัวหน้าสั่งแก้บางหน้า?'),el('p',{class:'note',style:'margin:2px 0 6px'},'ใส่เล่มที่ทำเสร็จแล้ว เปลี่ยนเฉพาะหน้าที่แก้ ระบบใส่เลขหน้าเดิมให้ ไม่ต้องรวมเล่มใหม่ (จำนวนหน้าต้องเท่าเดิม)'),
+          el('button',{class:'big',onclick:()=>{SW={item:null,reps:[],thumbs:new Map()};draw()}},'🔁 เปลี่ยนบางหน้าในเล่ม')));return}
     const seq=plan(),nums=rowNums(seq);
     const pagesOf=s=>{const ns=seq.filter(x=>x.sec===s).map(x=>x.n).filter(n=>n!=null);return ns.length?(ns.length>1?`หน้า ${ns[0]}–${ns.at(-1)}`:`หน้า ${ns[0]}`):''};
     // หน้าแรก ๆ
@@ -1439,9 +1448,115 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     for(let k=0;k<bytes.n;k++){const c=await renderPdfPage(it,k,1100);c.style.cssText=`max-height:76vh;max-width:${bytes.n>1?42:86}vw;box-shadow:0 1px 6px rgba(0,0,0,.25)`;box.append(c)}dropPjs(it);
     dialog(bytes.n>1?`ตัวอย่างหน้าสารบัญ (${bytes.n} หน้า)`:'ตัวอย่างหน้าสารบัญ',box,[['ปิด',true]])}
     catch(e){console.error(e);toast('วาดสารบัญไม่ได้: '+(e.message||e),1)}}
+  /* ---------- เปลี่ยนบางหน้า: เล่มที่ทำเสร็จแล้ว (หัวหน้าสั่งแก้) → เอาหน้าเก่าออก ใส่หน้าใหม่ พิมพ์เลขหน้าเดิม ----------
+     เลขหน้าเดิม: เล่มจากเครื่องมือนี้ (หลัง 10 ธ.ค. 69) จดไว้ในไฟล์ · เล่มจาก Foxit อ่านจากตัวเลขบนหน้า · อื่น ๆ เดาจากหน้าสารบัญ */
+  let SW=null;
+  async function swapDetect(it,set){const det=[];let toc=-1,tocEnd=-1;
+    for(let p=0;p<it.n;p++){if(p%3===0){set(`กำลังอ่านเลขหน้า ${p+1}/${it.n}…`);await tick()}const r=await pageLines(it,p);
+      const isToc=p<8&&r.lines.some(l=>nrm(l.text)==='สารบัญ');if(isToc){if(toc<0)toc=p;if(tocEnd===p-1||tocEnd<0)tocEnd=p}
+      const l=r.lines.find(l=>l.base<r.H*0.12&&l.x0>r.W*0.65&&/^\d{1,3}$/.test(l.text.trim()));det.push(l?+l.text.trim():null)}
+    const cnt=new Map();det.forEach((n,p)=>{if(n!=null)cnt.set(p-n,(cnt.get(p-n)||0)+1)});
+    let off=null,best=0;for(const [o,c] of cnt)if(c>best){best=c;off=o}
+    if(best>=3)return {src:'text',n:det.map((n,p)=>n!=null?n:(p-off>=1?p-off:null)),sure:det.map(n=>n!=null)};
+    off=tocEnd>=0?tocEnd:0;return {src:'guess',n:det.map((_,p)=>p-off>=1?p-off:null),sure:det.map(()=>false)}}
+  async function swapOpen(fs){const f=(fs||[]).find(isPdf);if(!f)return;
+    try{const it={id:-50,kind:'pdf',name:f.name,bytes:new Uint8Array(await f.arrayBuffer())};const d=await PDFDocument.load(it.bytes,{ignoreEncryption:true,updateMetadata:false});
+      if(d.isEncrypted)throw new Error('ไฟล์ล็อกรหัสผ่าน');it.n=d.getPageCount();const meta=getKitInfo(d);
+      if(SW&&SW.item)dropPjs(SW.item);
+      let info;if(meta&&Array.isArray(meta.n)&&meta.n.length===it.n)info={src:'meta',n:meta.n,sure:meta.n.map(()=>true)};else info=await busy('กำลังอ่านเล่ม…',set=>swapDetect(it,set));
+      SW={item:it,...info,N:{...NUM0,...ls.get('kitNumLast',{}),...(meta&&meta.num||{})},reps:[],thumbs:new Map()};draw()}
+    catch(e){toast('เปิดไฟล์ไม่ได้: '+(e.message||e),1)}}
+  function swapThumb(it,p,h){const im=el('img',{alt:'',style:`height:${h}px;max-width:${Math.round(h*1.45)}px;object-fit:contain;background:#fff;border:1px solid var(--line2);box-shadow:0 1px 3px rgba(0,0,0,.15)`});const key=it.id+':'+p+':'+h;
+    if(SW.thumbs.has(key))im.src=SW.thumbs.get(key);else renderPdfPage(it,p,h*1.6).then(c=>new Promise(r=>c.toBlob(r,'image/jpeg',.8))).then(b=>{const u=URL.createObjectURL(b);SW.thumbs.set(key,u);im.src=u}).catch(()=>{});return im}
+  const swLabel=p=>SW.n[p]==null?'ไม่มีเลข':`เลข ${SW.n[p]}${SW.sure[p]?'':' ?'}`;
+  const repAt=p=>SW.reps.find(r=>p>=r.at&&p<r.at+r.count);
+  async function swapAdd(p){if(repAt(p)){toast('หน้านี้เลือกเปลี่ยนไว้แล้ว · กด ✕ ทางขวาเพื่อยกเลิก',1);return}
+    const cnt=el('input',{type:'number',min:1,max:20,value:1,style:'width:80px'});
+    const ok=await dialog(`เปลี่ยนหน้า PDF ${p+1} (${swLabel(p)})`,el('div',{},el('div',{style:'text-align:center'},swapThumb(SW.item,p,420)),
+      el('label',{class:'lb'},'เปลี่ยนกี่หน้า (นับจากหน้านี้)'),cnt,el('p',{class:'note'},'จำนวนหน้าใหม่ต้องเท่ากับหน้าเก่า · ถ้าแก้แล้วหน้าเพิ่ม/ลด ให้กลับไปรวมเล่มใหม่ (เลขหน้าและสารบัญจะเลื่อน)')),
+      [['เลือกไฟล์หน้าใหม่…',true],['ยกเลิก',false]]);if(!ok)return;
+    const n=Math.max(1,Math.min(20,+cnt.value||1));if(p+n>SW.item.n){toast(`เล่มมีถึงหน้า ${SW.item.n}`,1);return}
+    for(let k=0;k<n;k++)if(repAt(p+k)){toast(`หน้า PDF ${p+k+1} เลือกเปลี่ยนไว้แล้ว`,1);return}
+    const fs=await pickFiles('.pdf,application/pdf,image/*',false);if(!fs.length)return;let it;
+    try{it=await readItem(fs[0])}catch(e){toast(fs[0].name+': เปิดไม่ได้ '+(e.message||''),1);return}
+    let pages=[...Array(it.n).keys()];
+    if(it.n<n){toast(`ไฟล์ “${it.name}” มี ${it.n} หน้า แต่จะเปลี่ยน ${n} หน้า · จำนวนต้องเท่ากัน`,1);return}
+    if(it.n>n){const rg=el('input',{type:'text',value:n===1?'1':`1-${n}`,style:'width:140px'}),box=el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;max-height:46vh;overflow:auto;margin:8px 0'});
+      for(let k=0;k<Math.min(it.n,30);k++)box.append(el('div',{style:'text-align:center;font-size:13px'},swapThumb(it,k,150),el('div',{},'หน้า '+(k+1))));
+      const go2=await dialog(`ใช้หน้าไหนจาก “${it.name}”`,el('div',{},el('p',{class:'note'},`ไฟล์มี ${it.n} หน้า · เลือก ${n} หน้า (เช่น ${n===1?'3':'3-4'})`),box,rg),[['ใช้หน้านี้',true],['ยกเลิก',false]]);if(!go2)return;
+      const ix=parseRange(rg.value,it.n);if(!ix||ix.length!==n){toast(`ต้องเลือก ${n} หน้า (1–${it.n})`,1);return}pages=ix}
+    SW.reps.push({at:p,count:n,it,pages,start:SW.n[p],num:SW.n[p]!=null,bg:SW.N.bg!==false});SW.reps.sort((a,b)=>a.at-b.at);draw()}
+  async function swapBuild(){const src=await PDFDocument.load(SW.item.bytes,{ignoreEncryption:true,updateMetadata:false}),out=await PDFDocument.create();
+    const all=await out.copyPages(src,[...Array(SW.item.n).keys()]),docs=new Map(),stamps=[],pn=[];
+    for(let p=0;p<SW.item.n;){const r=SW.reps.find(r=>r.at===p);if(!r){out.addPage(all[p]);pn.push(SW.n[p]);p++;continue}
+      for(let k=0;k<r.count;k++){let pg;if(r.it.kind==='img')pg=await imageToPage(out,r.it);
+        else{if(!docs.has(r.it))docs.set(r.it,await PDFDocument.load(r.it.bytes,{ignoreEncryption:true,updateMetadata:false}));[pg]=await out.copyPages(docs.get(r.it),[r.pages[k]]);out.addPage(pg)}
+        const n=r.num&&r.start!=null?r.start+k:null;if(n!=null)stamps.push([pg,n,r.bg]);pn.push(n)}
+      p+=r.count}
+    for(const [pg,n,bg] of stamps)await stampNum(out,pg,n,bg,SW.N);
+    const t=src.getTitle();if(t)out.setTitle(t);out.setCreator('ชุดเครื่องมือทำรายงาน');out.setProducer('ชุดเครื่องมือทำรายงาน');
+    if(SW.src==='meta')setKitInfo(out,{v:1,n:pn,num:{...SW.N}});
+    return await out.save()}
+  async function swapPreview(){if(!SW.reps.length){toast('ยังไม่ได้เลือกหน้าที่จะเปลี่ยน',1);return}
+    try{const b=await busy('กำลังทำตัวอย่าง…',swapBuild),it={id:-51,kind:'pdf',bytes:b,n:SW.item.n},box=el('div',{style:'display:flex;flex-direction:column;gap:14px;max-height:76vh;overflow:auto'});
+      for(const r of SW.reps)for(let k=0;k<r.count;k++){const p=r.at+k,c=await renderPdfPage(it,p,700);c.style.cssText='max-height:62vh;box-shadow:0 1px 6px rgba(0,0,0,.25)';
+        const o=await renderPdfPage(SW.item,p,700);o.style.cssText='max-height:62vh;opacity:.85;box-shadow:0 1px 6px rgba(0,0,0,.25)';
+        box.append(el('div',{style:'display:flex;gap:12px;align-items:flex-start'},el('div',{},el('div',{class:'note'},`เดิม · หน้า PDF ${p+1}`),o),el('div',{},el('div',{class:'note'},`ใหม่ · ${r.num&&r.start!=null?'เลข '+(r.start+k):'ไม่พิมพ์เลข'}`),c)))}
+      dropPjs(it);dialog('ตัวอย่างหน้าที่เปลี่ยน (ซ้าย = เดิม · ขวา = ใหม่) — ดูเลขหน้ามุมขวาบนให้ตรงกับเดิม',box,[['ปิด',true]])}
+    catch(e){console.error(e);toast('ทำตัวอย่างไม่ได้: '+(e.message||e),1)}}
+  async function swapSave(){if(busyNow)return;if(!SW.reps.length){toast('ยังไม่ได้เลือกหน้าที่จะเปลี่ยน',1);return}
+    const fn=safeName(SW.item.name)+'.pdf';let fh=null;
+    if(window.showSaveFilePicker){try{fh=await showSaveFilePicker({suggestedName:fn,types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]})}catch(e){if(e.name==='AbortError')return;fh=null}}
+    busyNow=true;
+    try{const b=await busy('กำลังทำเล่ม…',swapBuild),blob=new Blob([b],{type:'application/pdf'});
+      const chk=await PDFDocument.load(b,{ignoreEncryption:true,updateMetadata:false});if(chk.getPageCount()!==SW.item.n)throw new Error(`จำนวนหน้าไม่ตรง (${chk.getPageCount()} / ${SW.item.n})`);
+      const np=SW.reps.reduce((a,r)=>a+r.count,0);
+      if(fh){const w=await fh.createWritable();await w.write(blob);await w.close();toast(`บันทึกแล้ว: ${fh.name} · เปลี่ยน ${np} หน้า · ${fmtSize(blob.size)}`)}
+      else{download(fn,blob);toast(`บันทึกแล้ว: ${fn} (อยู่ใน Downloads) · เปลี่ยน ${np} หน้า`)}}
+    catch(e){if(fh&&fh.remove)fh.remove().catch(()=>{});console.error(e);toast('ทำเล่มไม่สำเร็จ: '+(e.message||e),1)}
+    finally{busyNow=false}}
+  function swapExit(){if(SW&&SW.item)dropPjs(SW.item);if(SW)SW.thumbs.forEach(u=>URL.revokeObjectURL(u));SW=null;draw()}
+  function drawSwap(){
+    const back=el('button',{class:'sm',onclick:swapExit},'↩ กลับไปรวมเล่ม');
+    if(!SW.item){const pick=async()=>swapOpen(await pickFiles('.pdf,application/pdf',false));
+      mainEl.append(el('div',{class:'drop',style:'padding:60px 20px',onclick:pick},el('b',{style:'font-size:18px'},'ใส่ PDF เล่มที่ทำเสร็จแล้ว'),el('br'),'เล่มที่ส่งหัวหน้าตรวจ แล้วมีบางหน้าต้องแก้ · คลิกเพื่อเลือก หรือลากไฟล์มาวาง'));
+      sideEl.append(el('h2',{},'เปลี่ยนบางหน้า'),el('p',{class:'note'},'ใช้แทน Foxit เมื่อหัวหน้าสั่งแก้ 2–3 หน้า: เอาหน้าเก่าออก ใส่หน้าใหม่ (PDF จาก Word ที่แก้แล้ว หรือไฟล์สแกนใหม่) ระบบพิมพ์เลขหน้าเดิมให้ หน้าอื่นไม่ถูกแตะ'),
+        el('ol',{class:'note',style:'padding-left:18px'},el('li',{},'ใส่เล่มที่ทำเสร็จแล้ว'),el('li',{},'คลิกหน้าที่จะเปลี่ยน → เลือกไฟล์หน้าใหม่'),el('li',{},'กดดูตัวอย่าง แล้วบันทึก')),
+        el('p',{class:'note'},'จำนวนหน้าต้องเท่าเดิม · ถ้าหน้าเพิ่มหรือลด ให้รวมเล่มใหม่'),el('button',{class:'pri big',onclick:pick},'📄 เลือกเล่ม PDF'),el('div',{style:'margin-top:10px'},back));return}
+    const srcTxt={meta:'เลขหน้าอ่านจากข้อมูลในไฟล์ (เล่มจากเครื่องมือนี้) ✓',text:'เลขหน้าอ่านจากตัวเลขบนหน้า · หน้าที่มี “?” = เดา',guess:'⚠ ไฟล์นี้ไม่มีข้อมูลเลขหน้า ระบบเดาจากหน้าสารบัญ (หน้าถัดจากสารบัญ = 1) · ตรวจเลขของหน้าที่จะเปลี่ยนก่อนบันทึก'}[SW.src];
+    mainEl.append(el('div',{class:'hint'},'👆 คลิกหน้าที่ต้องการเปลี่ยน แล้วเลือกไฟล์หน้าใหม่'));
+    const grid=el('div',{style:'display:flex;flex-wrap:wrap;gap:10px'});
+    for(let p=0;p<SW.item.n;p++){const r=repAt(p),k=r?p-r.at:0;
+      const tile=el('div',{title:'คลิกเพื่อเปลี่ยนหน้านี้',style:`cursor:pointer;text-align:center;padding:6px;border-radius:8px;border:2px solid ${r?'#e67700':'transparent'};background:${r?'#fff4e6':'transparent'}`,onclick:()=>swapAdd(p)},
+        swapThumb(SW.item,p,150),el('div',{style:'font-size:13px'},`หน้า PDF ${p+1}`),el('div',{class:'note',style:'margin:0'},swLabel(p)));
+      if(r)tile.append(el('div',{style:'font-size:12px;color:#e67700;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},`→ ${r.it.name} หน้า ${r.pages[k]+1}`));
+      grid.append(tile)}
+    mainEl.append(grid);
+    const reps=el('section',{},el('b',{},`หน้าที่จะเปลี่ยน (${SW.reps.length})`));
+    if(!SW.reps.length)reps.append(el('p',{class:'note'},'ยังไม่ได้เลือก · คลิกหน้าทางซ้าย'));
+    SW.reps.forEach((r,i)=>{const st=el('input',{type:'number',min:1,max:9999,value:r.start??'',style:'width:70px',onchange:e=>{r.start=e.target.value===''?null:Math.max(1,+e.target.value);draw()}});
+      reps.append(el('div',{class:'ksec',style:'padding:8px;margin:6px 0'},
+        el('div',{style:'display:flex;gap:6px;align-items:center'},el('b',{style:'flex:1'},r.count>1?`หน้า PDF ${r.at+1}–${r.at+r.count}`:`หน้า PDF ${r.at+1}`),el('button',{class:'sm',title:'ไม่เปลี่ยนหน้านี้',onclick:()=>{SW.reps.splice(i,1);draw()}},'✕')),
+        el('div',{class:'note',style:'margin:2px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},`← ${r.it.name}`+(r.it.kind==='pdf'?` หน้า ${r.pages.map(x=>x+1).join(', ')}`:'')),
+        el('div',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'},el('label',{class:'ck'},el('input',{type:'checkbox',checked:r.num,onchange:e=>{r.num=e.target.checked;draw()}}),'พิมพ์เลข'),
+          r.num?el('span',{},'เริ่มที่เลข ',st,r.count>1&&r.start!=null?` (ถึง ${r.start+r.count-1})`:''):null,
+          r.num?el('label',{class:'ck',title:'ปิดเลขเดิม/ตัวหนังสือใต้เลข'},el('input',{type:'checkbox',checked:r.bg,onchange:e=>{r.bg=e.target.checked}}),'พื้นขาว'):null)))});
+    const N=SW.N,nb=(k,a,b,s)=>el('input',{type:'number',min:a,max:b,step:s||1,value:N[k],onchange:e=>{N[k]=Math.max(a,Math.min(b,+e.target.value||NUM0[k]))}});
+    sideEl.append(el('h2',{},'เปลี่ยนบางหน้า'),el('div',{class:'note'},el('b',{},SW.item.name),el('br'),`${SW.item.n} หน้า`),
+      el('div',{class:SW.src==='guess'?'warnbox':'note',style:'margin:6px 0'},srcTxt),
+      el('div',{style:'display:flex;gap:6px;margin:4px 0 8px'},el('button',{class:'sm',onclick:async()=>swapOpen(await pickFiles('.pdf,application/pdf',false))},'เปลี่ยนเล่ม'),back),
+      reps,
+      el('section',{},el('b',{},'เลขหน้า (ให้เหมือนทั้งเล่ม)'),
+        el('div',{class:'row'},el('div',{},el('label',{class:'lb'},'ขนาด'),nb('size',8,24)),el('div',{},el('label',{class:'lb'},'ห่างขอบขวา มม.'),nb('right',3,50,0.1)),el('div',{},el('label',{class:'lb'},'ห่างขอบบน มม.'),nb('top',3,40,0.1))),
+        el('label',{class:'lb'},'ฟอนต์'),fontSelect(N.font,f=>{N.font=f})),
+      el('section',{},el('b',{},'บันทึก'),
+        el('button',{class:'big',style:'margin-top:6px',onclick:swapPreview},'👁 ดูหน้าที่เปลี่ยน (เทียบเดิม)'),
+        el('button',{class:'pri big',style:'margin-top:6px',onclick:swapSave},'⬇ บันทึกเล่มที่แก้แล้ว'),
+        el('p',{class:'note'},'บันทึกทับไฟล์เดิมได้ (หน้าต่างบันทึกจะถามก่อน) หรือตั้งชื่อใหม่')))}
+
   // หน้ารูปที่สร้างจากเครื่องมือทำรายงานรูป
   async function addGenerated(name,bytes){go('kit');await addFiles([new File([bytes],name,{type:'application/pdf'})]);return true}
-  const _dbg={setMain,addFiles,st:()=>({M,secs,rows,tray,T,tname}),plan,tocRows:()=>tocRows(plan()),build:()=>build(()=>{}),verify:b=>verify(b,()=>{}),lastBuild:()=>lastBuild,fileName,tocLayout:()=>tocLayout(tocRows(plan())),addSecRaw:(t,at)=>{const key='g:'+nrm(t),s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};secs.splice(at??secs.length-1,0,s);rows.push({id:999+sid,text:t,bullet:false,x:M.toc.x0,link:'s:'+key,auto:true});draw();return s},move:(key,to)=>{const i=secs.findIndex(s=>s.key===key);const [s]=secs.splice(i,1);secs.splice(to,0,s);draw()},draw,remember,save};
+  const _dbg={setMain,addFiles,st:()=>({M,secs,rows,tray,T,tname}),plan,tocRows:()=>tocRows(plan()),build:()=>build(()=>{}),verify:b=>verify(b,()=>{}),lastBuild:()=>lastBuild,fileName,tocLayout:()=>tocLayout(tocRows(plan())),addSecRaw:(t,at)=>{const key='g:'+nrm(t),s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};secs.splice(at??secs.length-1,0,s);rows.push({id:999+sid,text:t,bullet:false,x:M.toc.x0,link:'s:'+key,auto:true});draw();return s},move:(key,to)=>{const i=secs.findIndex(s=>s.key===key);const [s]=secs.splice(i,1);secs.splice(to,0,s);draw()},draw,remember,save,swapOpen,swapBuild,sw:()=>SW,swapAddRaw:(at,it,pages)=>{SW.reps.push({at,count:pages.length,it,pages,start:SW.n[at],num:SW.n[at]!=null,bg:SW.N.bg!==false});SW.reps.sort((a,b)=>a.at-b.at);draw()},readItem};
   return {title:'รวมเล่ม PM',enter,onDrop,addGenerated,hasMain:()=>!!M,addMainPart,dirty:()=>!!M,_dbg};
 })();
 
