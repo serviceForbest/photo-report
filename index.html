@@ -987,7 +987,10 @@ VIEWS.kit=(()=>{
   const saveTpl=()=>{if(!T||!tname)return;const all=TPL();all[tname]=T;ls.set('kitTpl',all)};
 
   /* ---------- ข้อความ ---------- */
-  const fixThai=s=>(s||'').replace(/ํ\s*า/g,'ำ').replace(/([ก-ฮ])\s+([่-๋]?)า/g,'$1$2ำ').replace(/\s+(?=[ัำ-ฺ็-๎])/g,'').replace(/\s+/g,' ').trim();
+  // PDF จาก "Microsoft Print to PDF" เก็บรหัสตัวอักษรผิด (หน้าตาถูก แต่อ่านข้อความออกมาเพี้ยน):
+  // วรรณยุกต์ ่ ้ ๊ ๋ ์ → É Ê Ë Ì Í · เลข 0-9 → Ř ř Ś ś Ŝ ŝ Ş ş Š š  → แปลงกลับเมื่อข้อความมีภาษาไทย
+  const unPrint=s=>!/[ก-๛]/.test(s)?s:s.replace(/(?<=[ก-๛])\s*([É-Í])/g,(m,c)=>String.fromCharCode(c.charCodeAt(0)+0xD7F)).replace(/[Ř-š]/g,c=>String(c.charCodeAt(0)-0x158));
+  const fixThai=s=>unPrint(s||'').replace(/ํ\s*([่-๋]?)\s*า/g,'$1ำ').replace(/([ก-ฮ])\s+([่-๋]?)า/g,'$1$2ำ').replace(/\s+(?=[ัำ-ฺ็-๎])/g,'').replace(/ํ([่-๋])า/g,'$1ำ').replace(/\s+/g,' ').trim();
   const nrm=s=>fixThai(s).toLowerCase().replace(/[\s\-–—_.,:;()\[\]"'`/]+/g,'');
   function dice(a,b){a=nrm(a);b=nrm(b);if(!a||!b)return 0;if(a===b)return 1;const bg=s=>{const m=new Map();for(let i=0;i<s.length-1;i++){const k=s.slice(i,i+2);m.set(k,(m.get(k)||0)+1)}return m};
     const A=bg(a),B=bg(b);let n=0;for(const [k,v] of A)n+=Math.min(v,B.get(k)||0);return 2*n/Math.max(1,a.length+b.length-2)}
@@ -1277,15 +1280,20 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     saveTpl()}
   async function save(view){
     if(busyNow)return;const warn=check();if(warn.some(w=>w[0]==='err')){toast(warn.find(w=>w[0]==='err')[1],1);return}
-    const win=view?window.open('','_blank'):null;busyNow=true;
+    const win=view?window.open('','_blank'):null;
+    // หน้าต่างเลือกที่บันทึก ต้องเปิดทันทีตอนกดปุ่ม (Chrome ไม่ยอมเปิดถ้ารอสร้างเล่มเสร็จก่อน) → เลือกที่เก็บก่อน แล้วค่อยสร้าง
+    let fh=null;if(!view&&window.showSaveFilePicker){
+      try{fh=await showSaveFilePicker({suggestedName:fileName(),types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]})}
+      catch(e){if(e.name==='AbortError')return;fh=null}}
+    busyNow=true;
     try{const bytes=await busy('กำลังสร้างเล่ม…',build),blob=new Blob([bytes],{type:'application/pdf'});remember();
       const errs=await busy('กำลังตรวจเล่ม…',set=>verify(bytes,set)),tocTxt=lastBuild.tocN>1?` · สารบัญ ${lastBuild.tocN} หน้า`:'';
-      if(errs.length&&!await dialog('⚠ ตรวจเล่มแล้วพบปัญหา',el('p',{style:'white-space:pre-line;color:#c92a2a'},errs.join('\n')+'\n\nตรวจไฟล์ก่อนส่งลูกค้า · ยังจะ'+(view?'เปิดดู':'บันทึก')+'ต่อไหม?'),[[view?'เปิดดู':'บันทึกต่อ',true],['ยกเลิก',false]])){if(win)win.close();return}
+      if(errs.length&&!await dialog('⚠ ตรวจเล่มแล้วพบปัญหา',el('p',{style:'white-space:pre-line;color:#c92a2a'},errs.join('\n')+'\n\nตรวจไฟล์ก่อนส่งลูกค้า · ยังจะ'+(view?'เปิดดู':'บันทึก')+'ต่อไหม?'),[[view?'เปิดดู':'บันทึกต่อ',true],['ยกเลิก',false]])){if(win)win.close();if(fh&&fh.remove)fh.remove().catch(()=>{});return}
       const okTxt=errs.length?' · ⚠ มีจุดต้องตรวจ':' · ตรวจแล้ว เลขหน้า/สารบัญตรง ✓';
       if(view){const u=URL.createObjectURL(blob);if(win)win.location.href=u;else location.href=u;toast('เปิดดูแล้ว'+tocTxt+okTxt)}
-      else{const fn=fileName();if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:fn,types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast(`บันทึกแล้ว: ${h.name} · ${fmtSize(blob.size)}${tocTxt}${okTxt}`)}catch(e){if(e.name!=='AbortError')throw e}}
+      else{const fn=fileName();if(fh){const w=await fh.createWritable();await w.write(blob);await w.close();toast(`บันทึกแล้ว: ${fh.name} · ${fmtSize(blob.size)}${tocTxt}${okTxt}`)}
         else{download(fn,blob);toast(`บันทึกแล้ว: ${fn} · ${fmtSize(blob.size)} (อยู่ใน Downloads)${tocTxt}${okTxt}`)}}}
-    catch(e){if(win)win.close();console.error(e);toast('สร้างเล่มไม่สำเร็จ: '+(e.message||e),1)}
+    catch(e){if(win)win.close();if(fh&&fh.remove)fh.remove().catch(()=>{});console.error(e);toast('สร้างเล่มไม่สำเร็จ: '+(e.message||e),1)}
     finally{busyNow=false}
   }
   function check(){const w=[];if(!M)return [['err','ยังไม่ได้ใส่ PDF เล่มหลัก']];
@@ -1417,7 +1425,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     catch(e){console.error(e);toast('วาดสารบัญไม่ได้: '+(e.message||e),1)}}
   // หน้ารูปที่สร้างจากเครื่องมือทำรายงานรูป
   async function addGenerated(name,bytes){go('kit');await addFiles([new File([bytes],name,{type:'application/pdf'})]);return true}
-  const _dbg={setMain,addFiles,st:()=>({M,secs,rows,tray,T,tname}),plan,tocRows:()=>tocRows(plan()),build:()=>build(()=>{}),verify:b=>verify(b,()=>{}),lastBuild:()=>lastBuild,fileName,tocLayout:()=>tocLayout(tocRows(plan())),addSecRaw:(t,at)=>{const key='g:'+nrm(t),s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};secs.splice(at??secs.length-1,0,s);rows.push({id:999+sid,text:t,bullet:false,x:M.toc.x0,link:'s:'+key,auto:true});draw();return s},move:(key,to)=>{const i=secs.findIndex(s=>s.key===key);const [s]=secs.splice(i,1);secs.splice(to,0,s);draw()},draw,remember};
+  const _dbg={setMain,addFiles,st:()=>({M,secs,rows,tray,T,tname}),plan,tocRows:()=>tocRows(plan()),build:()=>build(()=>{}),verify:b=>verify(b,()=>{}),lastBuild:()=>lastBuild,fileName,tocLayout:()=>tocLayout(tocRows(plan())),addSecRaw:(t,at)=>{const key='g:'+nrm(t),s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};secs.splice(at??secs.length-1,0,s);rows.push({id:999+sid,text:t,bullet:false,x:M.toc.x0,link:'s:'+key,auto:true});draw();return s},move:(key,to)=>{const i=secs.findIndex(s=>s.key===key);const [s]=secs.splice(i,1);secs.splice(to,0,s);draw()},draw,remember,save};
   return {title:'รวมเล่ม PM',enter,onDrop,addGenerated,hasMain:()=>!!M,addMainPart,dirty:()=>!!M,_dbg};
 })();
 
