@@ -183,6 +183,15 @@ label.ck input{margin-top:4px}
   .paper .cap .ct:empty::before,.paper .t:empty::before,.paper .s:empty::before{content:""}
   body>*:not(#app){display:none!important}
 }
+.ksec{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px}.ksec.off{opacity:.5}
+.khd{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.khd .ck{margin:0;font-size:13px}.kpg{font-size:13px;color:var(--accent);font-weight:700;white-space:nowrap}
+.kbody{display:flex;gap:10px;align-items:flex-start;margin-top:6px;flex-wrap:wrap}.kcol{display:flex;flex-direction:column;align-items:center;gap:2px}
+.kths{display:flex;gap:4px;flex-wrap:wrap}.kth{width:62px;height:80px;object-fit:contain;background:#fff;border:1px solid var(--line2);box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:zoom-in}.kth.dim{opacity:.3}
+.kgen{display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;font-weight:700;padding:3px;cursor:default}
+.kfiles{flex:1;min-width:220px;min-height:46px;border:2px dashed var(--line);border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:4px}.kfiles.kover,.ktray.kover{border-color:var(--accent);background:var(--accent2)}
+.kfile{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:6px;padding:3px 6px;cursor:grab;font-size:13.5px}.kfile .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kfile .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.kfile button{padding:0 6px;min-height:22px}.ktray{border-style:dashed}
+.krow{display:flex;gap:5px;align-items:flex-start;margin-bottom:6px}.krow.off{opacity:.5}.krow input[type=text]{width:100%;font-size:13px}.krow select{width:100%;font-size:12px;margin-top:2px}.krow .kpg{min-width:34px;text-align:right;padding-top:4px}
 </style>
 </head>
 <body>
@@ -411,6 +420,7 @@ async function renderHome(app){
     el('h1',{},'วันนี้จะทำอะไร'),
     el('div',{class:'cards'},
       card('📷','ทำรายงานรูป','เลือกลูกค้า → เลือกโฟลเดอร์รูป รูปลงหน้าให้เอง แล้วบันทึกเป็น Word / PDF หรือใส่ลง Word ที่มีอยู่','photo',true),
+      card('📗','รวมเล่ม PM','ใส่ PDF จาก Word (ปก สารบัญ หน้าคั่น) กับไฟล์สแกน ระบบแทรกหลังหน้าคั่น ใส่เลขหน้า เติมสารบัญให้','kit'),
       card('📚','ทำเล่มรายงาน','รวมไฟล์ PDF และไฟล์สแกน ใส่เลขหน้า ทำสารบัญ ได้ PDF เล่มเดียว','book'),
 
       card('🧾','แถบรูปแบ่งเครื่อง','เลือกรูปงานเป็นชุด คลิกแบ่งเครื่อง ใส่ชื่อจากรายชื่อ แล้วส่งออก Word รายเครื่อง','strip'),
@@ -431,10 +441,9 @@ async function renderHome(app){
 /* ================= ตั้งค่าเครื่องนี้ (ครั้งแรก) ================= */
 function envInfo(){
   const ua=navigator.userAgent,browser=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':'อื่น';
-  const isWeb=location.protocol==='http:'||location.protocol==='https:';
-  const path=isWeb?location.origin+location.pathname:decodeURIComponent(location.pathname).replace(/^\/([A-Za-z]:)/,'$1').replace(/\//g,'\\');
-  const temp=!isWeb&&(/\\(Downloads|ดาวน์โหลด)\\|\\LINE\\|\\Temp\\|\\AppData\\/i.test(path)||location.protocol!=='file:');
-  return {browser,path,temp,isWeb,angsana:hasFont('Angsana New')};
+  const path=decodeURIComponent(location.pathname).replace(/^\/([A-Za-z]:)/,'$1').replace(/\//g,'\\');
+  const temp=/\\(Downloads|ดาวน์โหลด)\\|\\LINE\\|\\Temp\\|\\AppData\\/i.test(path)||location.protocol!=='file:';
+  return {browser,path,temp,angsana:hasFont('Angsana New')};
 }
 function installState(){
   const env=envInfo(),inst=ls.get('install',null);
@@ -451,14 +460,14 @@ async function setupDialog(first){
       li(env.browser==='Chrome'||env.browser==='Edge',`เบราว์เซอร์: ${env.browser}`,env.browser==='Chrome'||env.browser==='Edge'?null:'แนะนำให้เปิดด้วย Chrome หรือ Edge (คลิกขวาที่ไฟล์ → Open with)'),
       li(env.angsana,env.angsana?'มีฟอนต์ Angsana New':'เครื่องนี้ไม่มีฟอนต์ Angsana New','ใช้ฟอนต์ TH Sarabun ที่มากับแอปแทนได้ หรือติดตั้งภาษาไทยเสริม: Settings → Apps → Optional features → Add → Thai Supplemental Fonts'),
       li(storageOk,storageOk?'บันทึกงานในเครื่องได้':'บันทึกงานอัตโนมัติไม่ได้','อาจเปิดในโหมดไม่ระบุตัวตน ให้ใช้ปุ่ม “บันทึกงานเป็นไฟล์” แทน'),
-      li(!env.temp,env.isWeb?'เปิดใช้งานผ่านเว็บแล้ว':env.temp?'ไฟล์นี้อยู่ในโฟลเดอร์ชั่วคราว':'ไฟล์อยู่ในที่ถาวรแล้ว',env.isWeb?env.path:env.temp?'ให้ย้ายไฟล์นี้ไปไว้ที่ Documents (เอกสาร) แล้วเปิดใหม่จากที่นั่น ไฟล์ใน Downloads หรือของไลน์อาจหายหรือถูกลบ':env.path)),
+      li(!env.temp,env.temp?'ไฟล์นี้อยู่ในโฟลเดอร์ชั่วคราว':'ไฟล์อยู่ในที่ถาวรแล้ว',env.temp?'ให้ย้ายไฟล์นี้ไปไว้ที่ Documents (เอกสาร) แล้วเปิดใหม่จากที่นั่น ไฟล์ใน Downloads หรือของไลน์อาจหายหรือถูกลบ':env.path)),
     el('p',{style:'margin:12px 0 4px;font-weight:700'},'สร้างไอคอนบนเดสก์ท็อป'),
     el('p',{class:'note',style:'margin:0'},'กดปุ่มด้านล่าง จะได้ไฟล์ไอคอนในโฟลเดอร์ Downloads ให้ลากไปวางบนเดสก์ท็อป'+(env.temp?' (ควรย้ายไฟล์ไปที่ถาวรก่อน ไม่งั้นไอคอนจะชี้ไปที่เดิม)':'')),
     el('button',{style:'margin-top:8px',onclick:()=>{const url=location.href.split('#')[0];download('ชุดเครื่องมือทำรายงาน.url',new Blob([`[InternetShortcut]\r\nURL=${url}\r\n`],{type:'application/octet-stream'}));toast('ได้ไฟล์ไอคอนแล้ว ลากจาก Downloads ไปวางบนเดสก์ท็อป')}},'⬇ สร้างไอคอน'),
     el('p',{class:'note',style:'margin-top:14px'},`รุ่น ${VERSION} · งานค้างและแม่แบบเก็บอยู่ใน ${env.browser} ของเครื่องนี้ ถ้าเปิดด้วยเบราว์เซอร์อื่นจะไม่เห็นงานเดิม`),
     el('button',{class:'sm',onclick:backupAll},'💾 สำรองแม่แบบและการตั้งค่าทั้งหมด'),' ',el('button',{class:'sm',onclick:restoreAll},'📂 นำเข้าข้อมูลสำรอง'));
   await dialog(first?'ยินดีต้อนรับ':'ตั้งค่าเครื่องนี้',body,[['เสร็จ',true]]);
-  if(!env.temp&&!env.isWeb)ls.set('install',{version:VERSION,path:env.path,at:Date.now()});
+  if(!env.temp)ls.set('install',{version:VERSION,path:env.path,at:Date.now()});
   ls.set('setupSeen',VERSION);
 }
 function backupAll(){const o={type:'report-suite-backup',v:1,data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('suite.'))o.data[k]=localStorage.getItem(k)}
@@ -467,7 +476,7 @@ async function restoreAll(){const [f]=await pickFiles('*');if(!f)return;try{cons
   for(const k in o.data)if(k.startsWith('suite.')&&k!=='suite.install')localStorage.setItem(k,o.data[k]);toast('นำเข้าแล้ว');FONTS=null;await loadExtraFonts()}catch(e){toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูล',1)}}
 async function versionNotice(){
   const st=installState();
-  if(st.env.isWeb||(st.isNewer&&!st.env.temp))return;
+  if(st.isNewer&&!st.env.temp)return;
   if(st.inst&&st.isOther&&st.env.temp){
     const newer=verNum(VERSION)>verNum(st.inst.version);
     await dialog(newer?`นี่คือรุ่นใหม่ ${VERSION}`:'ไฟล์นี้อยู่ในโฟลเดอร์ชั่วคราว',el('div',{},
@@ -478,6 +487,7 @@ async function versionNotice(){
 const HELP=[
   ['หน้าแรก','เลือกงานที่จะทำ งานที่ทำค้างไว้จะอยู่ใน “ทำต่อจากเดิม” (บันทึกให้อัตโนมัติ)'],
   ['ทำเล่มรายงาน','1 ใส่ไฟล์ → 2 จัดหน้า → 3 เลขหน้า → 4 สารบัญ → 5 บันทึก · กดขั้นไหนก็ได้ที่แถบด้านบน'],
+  ['รวมเล่ม PM','เซฟ Word เล่มหลัก (ปก สารบัญ ตารางสรุป หน้าคั่น) เป็น PDF → ใส่ไฟล์นั้น → ใส่ไฟล์สแกน/หน้ารูป/สัญญา (เลือกทั้งโฟลเดอร์ได้) → ลากไฟล์ที่ยังไม่ได้วางเข้าส่วน → บันทึก · ระบบจำตำแหน่งไฟล์ไว้ใช้รอบหน้า · แก้ชื่อแถวสารบัญได้ทางขวา'],
   ['เลือกหลายหน้า','คลิก = เลือก · Ctrl+คลิก = เลือกเพิ่ม · Shift+คลิก = เลือกเป็นช่วง · ดับเบิลคลิก = ดูภาพขยาย'],
   ['ย้อนกลับ','ทำผิดกด “↶ ย้อนกลับ” หรือ Ctrl+Z'],
   ['ไฟล์งาน','“บันทึกงานเป็นไฟล์” ได้ไฟล์ '+WORK_EXT+' เอาไปทำต่อที่เครื่องอื่นได้ ลากมาวางบนหน้าแรกเพื่อเปิด'],
@@ -502,7 +512,7 @@ async function boot(){
   window.addEventListener('beforeunload',e=>{if(current&&VIEWS[current].dirty&&VIEWS[current].dirty()){e.preventDefault();e.returnValue=''}});
   // ลิงก์ตรง: ...#easy = ทำรายงานรูปแบบง่าย · #strip = แถบรูปแบ่งเครื่อง (ลิงก์จากบอทไลน์ใช้ #easy)
   const start=(location.hash||'').replace('#','');
-  go(VIEWS[start]&&['easy','strip','book','photo','word','pdf'].includes(start)?start:null);
+  go(VIEWS[start]&&['easy','strip','book','kit','photo','word','pdf'].includes(start)?start:null);
   if(start==='easy'||start==='photo')return;   // แบบง่ายไม่ขึ้นหน้าต่างตั้งค่า/ประกาศรุ่น (คนใช้มือใหม่)
   if(ls.get('setupSeen',null)==null)await setupDialog(true);else await versionNotice();
 }
@@ -964,6 +974,453 @@ VIEWS.book=(()=>{
   return {title:'ทำเล่มรายงาน',enter,leave,onDrop,resume,loadWork,loadOld,addGenerated,dirty:()=>false,_dbg};
 })();
 
+/* ================= รวมเล่ม PM: PDF จาก Word (ปก สารบัญ หน้าคั่น) + ไฟล์สแกน =================
+   1 ใส่ PDF ที่เซฟจาก Word เล่มหลัก → หาหน้าสารบัญ / หน้าคั่น / หน้าว่าง ให้เอง
+   2 ใส่ไฟล์อื่น (สแกน, หน้ารูป, สัญญา) → วางเข้าส่วนตามชื่อไฟล์ (จำจากรอบก่อน) · ลากย้ายได้
+   3 ได้เล่ม: แทรกไฟล์หลังหน้าคั่น ใส่เลขหน้า เขียนแถวสารบัญใหม่พร้อมเลขหน้า
+   แบบเล่ม (จำต่อลูกค้า) เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น */
+VIEWS.kit=(()=>{
+  const NUM0={size:14,right:25.4,top:11.4,font:'Angsana New'};
+  let M=null,secs=[],rows=[],tray=[],T=null,tname='',sid=1,outName='',busyNow=false;
+  let mainEl,sideEl;
+  const TPL=()=>ls.get('kitTpl',{});
+  const saveTpl=()=>{if(!T||!tname)return;const all=TPL();all[tname]=T;ls.set('kitTpl',all)};
+
+  /* ---------- ข้อความ ---------- */
+  const fixThai=s=>(s||'').replace(/ํ\s*า/g,'ำ').replace(/([ก-ฮ])\s+([่-๋]?)า/g,'$1$2ำ').replace(/\s+(?=[ัำ-ฺ็-๎])/g,'').replace(/\s+/g,' ').trim();
+  const nrm=s=>fixThai(s).toLowerCase().replace(/[\s\-–—_.,:;()\[\]"'`/]+/g,'');
+  function dice(a,b){a=nrm(a);b=nrm(b);if(!a||!b)return 0;if(a===b)return 1;const bg=s=>{const m=new Map();for(let i=0;i<s.length-1;i++){const k=s.slice(i,i+2);m.set(k,(m.get(k)||0)+1)}return m};
+    const A=bg(a),B=bg(b);let n=0;for(const [k,v] of A)n+=Math.min(v,B.get(k)||0);return 2*n/Math.max(1,a.length+b.length-2)}
+  // คำในชื่อไฟล์ + รูปแบบเลขขึ้นต้น (เช่น 06734 → #5, P2612018 → p#) ไว้จำว่าไฟล์แบบไหนอยู่ส่วนไหน
+const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerCase(),t=b.split(/[\s_\-–()\[\],.+]+/).filter(t=>t.length>=2&&!/^\d+$/.test(t)&&!/^[a-z]{1,3}\d{4,}/.test(t));
+    const m=b.match(/^([a-z]{0,3})(\d{3,})/);if(m)t.push(m[1]+'#'+(m[1]?'':m[2].length));return [...new Set(t)]};
+
+  /* ---------- อ่าน PDF เล่มหลัก ---------- */
+  async function pageLines(it,p){
+    const doc=await pjsDoc(it),pg=await doc.getPage(p+1),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+    const W=vp.width,H=vp.height,its=[];
+    for(const i of tc.items){if(!i.str||!i.str.trim())continue;const [x,y]=vp.convertToViewportPoint(i.transform[4],i.transform[5]);const h=Math.hypot(i.transform[2],i.transform[3]);its.push({s:i.str,x,base:y,h,w:i.width})}
+    its.sort((a,b)=>a.base-b.base||a.x-b.x);const lines=[];
+    for(const i of its){const l=lines.find(l=>Math.abs(l.base-i.base)<i.h*0.45&&Math.abs(l.size-i.h)<i.h*0.5);if(l)l.its.push(i);else lines.push({base:i.base,size:i.h,its:[i]})}
+    for(const l of lines){l.its.sort((a,b)=>a.x-b.x);
+      // แยกเป็นช่วง ถ้าช่องว่างกว้างมาก (เช่น ชื่อเรื่อง ........ เลขหน้า)
+      l.parts=[];let cur=null;for(const i of l.its){if(cur&&i.x-cur.x1>i.h*2.2){l.parts.push(cur);cur=null}
+        if(!cur)cur={x0:i.x,x1:i.x+i.w,s:i.s};else{cur.s+=(i.x-cur.x1>i.h*0.12&&!/\s$/.test(cur.s)?' ':'')+i.s;cur.x1=i.x+i.w}}
+      if(cur)l.parts.push(cur);l.parts.forEach(q=>q.s=fixThai(q.s));l.parts=l.parts.filter(q=>q.s);
+      l.x0=Math.min(...l.its.map(i=>i.x));l.x1=Math.max(...l.its.map(i=>i.x+i.w));l.text=l.parts.map(q=>q.s).join(' ')}
+    pg.cleanup();return {W,H,lines:lines.filter(l=>l.text),rot:pg.rotate};
+  }
+  async function imgCount(it,p){const doc=await pjsDoc(it),pg=await doc.getPage(p+1),ol=await pg.getOperatorList(),O=pdfjsLib.OPS;
+    let n=0;for(const f of ol.fnArray)if(f===O.paintImageXObject||f===O.paintInlineImageXObject||f===O.paintImageMaskXObject||f===O.paintJpegXObject)n++;return n}
+  // หน้าว่างจริง = ขาวเกือบทั้งหน้า (มีแค่โลโก้หัวกระดาษ) · หน้าสแกนก็เป็นรูปเดียวเหมือนกัน แต่ไม่ขาว
+  async function isWhite(it,p){try{const c=await renderPdfPage(it,p,120),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;let ink=0,n=0;
+      const y0=Math.floor(c.height*0.12)*c.width*4;for(let i=y0;i<d.length;i+=4){n++;if(d[i]+d[i+1]+d[i+2]<690)ink++}return ink/n<0.01}catch(e){return false}}
+  async function analyse(it,set){
+    const P=[];
+    for(let p=0;p<it.n;p++){set&&set(`กำลังอ่านหน้า ${p+1}/${it.n}…`);const r=await pageLines(it,p);P.push(r);
+      const L=r.lines.filter(l=>l.base>r.H*0.1&&l.base<r.H*0.93);r.body=L;
+      if(!L.length){r.kind=(await imgCount(it,p))<=1&&await isWhite(it,p)?'blank':'body';continue}
+      const txt=L.map(l=>l.text).join(' ');
+      const mid=L.every(l=>l.base>r.H*0.25&&l.base<r.H*0.78);
+      if(p>0&&L.length<=4&&txt.length<=160&&mid&&Math.min(...L.map(l=>l.size))>=20)r.kind='div';else r.kind='body';
+      r.title=L[0].text}
+    P[0].kind='cover';
+    const ti=P.findIndex((r,i)=>i<6&&r.lines.some(l=>nrm(l.text)==='สารบัญ'));
+    if(ti>=0)P[ti].kind='toc';
+    return {pages:P,tocIdx:ti};
+  }
+  function parseToc(r){
+    const head=r.lines.find(l=>l.parts.some(q=>nrm(q.s)==='หน้า'&&q.x0>r.W*0.6));if(!head)return null;
+    const hq=head.parts.find(q=>nrm(q.s)==='หน้า'),cx=(hq.x0+hq.x1)/2,out=[];
+    for(const l of r.lines){if(l.base<=head.base+2)continue;
+      const left=l.parts.filter(q=>q.x1<hq.x0-15),right=l.parts.filter(q=>q.x0>=hq.x0-25);
+      if(!left.length){if(right.length&&out.length&&Math.abs(out.at(-1).base-l.base)<l.size*0.6)out.at(-1).num=right.map(q=>q.s).join('');continue}
+      let text=left.map(q=>q.s).join(' ').replace(/\s*\.{3,}\s*$/,'');const bullet=/^[-–•·]\s*/.test(text);text=text.replace(/^[-–•·]\s*/,'');
+      out.push({text,x:left[0].x0,base:l.base,size:l.size,bullet,num:right.map(q=>q.s).join('')})}
+    if(!out.length)return null;
+    const ds=out.slice(1).map((x,i)=>x.base-out[i].base).filter(d=>d>0).sort((a,b)=>a-b);
+    return {cx,headBase:head.base,rows:out,pitch:ds.length?ds[Math.floor(ds.length/2)]:out[0].size*1.75,x0:Math.min(...out.map(x=>x.x)),
+      size:out[0].size,lastBase:out.at(-1).base,headX1:hq.x1,headX0:hq.x0};
+  }
+
+  /* ---------- ตั้งงานจากเล่มหลัก ---------- */
+  // เล่มหลักได้ทั้ง PDF ไฟล์เดียว หรือหลายไฟล์ (ปก / สารบัญ / สรุป / หน้าคั่น เซฟแยกกัน) → เรียงแล้วต่อเป็นไฟล์เดียว
+  async function setMain(f,keep){
+    let fs=(Array.isArray(f)?f:[f]).filter(isPdf);if(!fs.length)return;
+    const it={id:1,kind:'pdf'};
+    try{if(fs.length===1){it.name=fs[0].name;it.size=fs[0].size;it.bytes=new Uint8Array(await fs[0].arrayBuffer());
+        const d=await PDFDocument.load(it.bytes,{ignoreEncryption:true,updateMetadata:false});if(d.isEncrypted)throw new Error('ไฟล์ล็อกรหัสผ่าน');it.n=d.getPageCount();it.parts=[{name:fs[0].name,n:it.n}];it.files=[fs[0]]}
+      else{const srcs=[];const rk=n=>/ปก|cover/i.test(n)?0:/สารบัญ/.test(n)?1:/สรุป|เนื้อหา/.test(n)?2:3;
+        for(const x of keep?fs:fs.sort((a,b)=>(rk(a.name)-rk(b.name))||natCmp(a.name,b.name))){const b=new Uint8Array(await x.arrayBuffer()),d=await PDFDocument.load(b,{ignoreEncryption:true,updateMetadata:false});if(d.isEncrypted)throw new Error(x.name+' ล็อกรหัสผ่าน');srcs.push({name:x.name,b,d,n:d.getPageCount(),f:x})}
+        const order=await orderParts(srcs);if(!order)return;
+        const out=await PDFDocument.create();for(const x of order){const ps=await out.copyPages(x.d,[...Array(x.n).keys()]);ps.forEach(p=>out.addPage(p))}
+        it.bytes=await out.save();it.size=it.bytes.length;it.n=out.getPageCount();it.parts=order.map(x=>({name:x.name,n:x.n}));it.files=order.map(x=>x.f);it.name=order[0].name}}
+    catch(e){toast('เปิดไฟล์ไม่ได้: '+(e.message||e),1);return}
+    f=fs[0];
+    const prevFiles=[...secs.flatMap(s=>s.files),...tray];if(M)dropPjs(M.item);
+    const a=await busy('กำลังอ่านเล่มหลัก…',set=>analyse(it,set));
+    M={item:it,...a,toc:a.tocIdx>=0?parseToc(a.pages[a.tocIdx]):null};
+    outName=safeName(it.parts.length>1?(it.parts.find(x=>!/สารบัญ|ปก|หน้าคั่น/.test(x.name))||it.parts[0]).name:f.name);sid=1;secs=[];
+    const P=M.pages,divs=P.map((r,i)=>r.kind==='div'?i:-1).filter(i=>i>=0);
+    M.front=[];for(let i=0;i<(divs[0]??P.length);i++)if(P[i].kind!=='blank')M.front.push(i);
+    divs.forEach((d,j)=>{const end=divs[j+1]??P.length,word=[],blank=[];for(let i=d+1;i<end;i++)(P[i].kind==='blank'?blank:word).push(i);
+      const title=P[d].body.map(l=>l.text).join(' ');secs.push({id:sid++,key:'d:'+nrm(title),title,div:d,word,wordAll:word.slice(),split:0,blank,useWord:true,files:[],num:true,on:true})});
+    secs.push({id:sid++,key:'tail',title:'ท้ายเล่ม (ไม่มีหน้าคั่น)',div:null,tail:true,word:[],blank:[],useWord:false,files:[],num:true,on:true});
+    // เลือกแบบเล่มที่ตรงที่สุด
+    const all=TPL();let best=null,bs=0;for(const [n,t] of Object.entries(all)){const s=secs.filter(x=>t.keys&&t.keys.includes(x.key)).length+(M.toc?M.toc.rows.filter(r=>t.links&&t.links[nrm(r.text)]).length:0);if(s>bs){bs=s;best=n}}
+    if(best){tname=best;T=all[best]}else{tname=fixThai((P[0].lines.slice(-6).find(l=>l.size>=20)||{}).text||'')||safeName(f.name);T={num:{...NUM0},learn:{},links:{},keys:[],extra:[],order:[],sec:{}}}
+    T.num=Object.assign({...NUM0},T.num||{});
+    for(const x of T.extra||[])if(!secs.some(s=>s.key===x.key))secs.splice(secs.length-1,0,{id:sid++,key:x.key,title:x.title,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true});
+    for(const s of secs){const o=(T.sec||{})[s.key];if(o){if('num' in o)s.num=o.num;if(o.toc)s.toc=o.toc;if(o.split&&s.wordAll&&s.wordAll.length>o.split)splitTail(s,o.split)}}
+    if(T.order&&T.order.length){const pos=k=>{const i=T.order.indexOf(k);return i<0?1e3:i};const idx=new Map(secs.map((s,i)=>[s,i]));secs.sort((a,b)=>(pos(a.key)-pos(b.key))||(idx.get(a)-idx.get(b)))}
+    buildRows();
+    tray=[];if(prevFiles.length)place(prevFiles);
+    draw();
+  }
+  function buildRows(){
+    rows=[];if(!M.toc)return;let rid=1;
+    const targets=[...M.front.filter(i=>M.pages[i].kind==='body').map(i=>({key:'f:'+i,text:M.pages[i].title||''})),...secs.map(s=>({key:'s:'+s.key,text:s.title}))];
+    for(const r of M.toc.rows){const row={id:rid++,text:r.text,bullet:r.bullet,x:r.x,orig:r,link:null,hide:false};
+      const ren=(T.rename||{})[nrm(r.text)];if(ren){row.text=ren.text;row.bullet=ren.bullet}
+      const learnt=T.links[nrm(r.text)];if(learnt&&targets.some(t=>t.key===learnt))row.link=learnt;rows.push(row)}
+    // จับคู่ที่เหลือด้วยความคล้ายของข้อความ (แถวละ 1 ปลายทาง)
+    const used=new Set(rows.map(r=>r.link).filter(Boolean)),cand=[];
+    for(const row of rows){if(row.link)continue;for(const t of targets){if(used.has(t.key))continue;const s=dice(row.text,t.text);if(s>=0.45)cand.push([s,row,t])}}
+    cand.sort((a,b)=>b[0]-a[0]);for(const [s,row,t] of cand){if(row.link||used.has(t.key))continue;row.link=t.key;used.add(t.key)}
+    // แถวที่มีเลขหน้าเดิมแต่ยังไม่ได้จับคู่ ตัวสุดท้าย → ท้ายเล่ม
+    const un=rows.filter(r=>!r.link&&r.orig.num);if(un.length&&!used.has('s:tail')&&un.at(-1)===rows.at(-1))un.at(-1).link='s:tail';
+    for(const r of rows)if(!r.link&&!r.orig.num)r.group=true;
+    for(const s of secs)if(s.gen&&!rows.some(r=>r.link==='s:'+s.key))rows.push({id:rid++,text:s.toc||s.title,bullet:false,x:M.toc.x0,link:'s:'+s.key,auto:true});
+  }
+
+  /* ---------- วางไฟล์เข้าส่วน ---------- */
+  async function readItem(f){const it={id:sid++,name:f.name,size:f.size,color:COLORS[sid%COLORS.length]};
+    it.bytes=new Uint8Array(await f.arrayBuffer());
+    if(isPdf(f)){it.kind='pdf';const d=await PDFDocument.load(it.bytes,{ignoreEncryption:true,updateMetadata:false});if(d.isEncrypted)throw new Error('ไฟล์ล็อกรหัสผ่าน');it.n=d.getPageCount()}else{it.kind='img';it.n=1}
+    it.toks=toks(f.name);return it}
+  async function addFiles(fs){
+    fs=fs.filter(f=>isPdf(f)||isImg(f)).sort((a,b)=>natCmp(a.name,b.name));if(!fs.length){toast('ไม่มีไฟล์ PDF หรือรูป',1);return}
+    if(!M){const big=fs.filter(isPdf);toast('ใส่ PDF เล่มหลัก (เซฟจาก Word) ก่อน',1);return}
+    const bad=[],its=[];await busy('กำลังอ่านไฟล์…',async set=>{for(const f of fs){set('กำลังอ่าน '+f.name);try{its.push(await readItem(f))}catch(e){bad.push(f.name+': '+(e.message||'เปิดไม่ได้'))}}});
+    if(bad.length)toast('เปิดไม่ได้: '+bad.join(' · '),1);
+    place(its);draw();
+  }
+  function place(its){
+    const allT=[...secs.flatMap(s=>s.files),...tray,...its],freq=new Map();allT.forEach(i=>i.toks.forEach(t=>freq.set(t,(freq.get(t)||0)+1)));
+    const common=t=>allT.length>=3&&freq.get(t)>=allT.length*0.6;
+    for(const it of its){const tk=it.toks.filter(t=>!common(t));let best=null,bs=0,tie=false;
+      for(const s of secs){if(!s.on)continue;let sc=0;const lt=T.learn[s.key]||[];
+        sc+=tk.filter(t=>lt.includes(t)).length*3;
+        const st=nrm(s.title+' '+(s.toc||''));sc+=tk.filter(t=>t.length>=3&&st.includes(nrm(t))).length;
+        if(/^p\d{6,}/i.test(it.name)&&/เสนอราคา/.test(s.title))sc+=4;
+        const ns=nrm(it.name.replace(/\.[a-z]+$/i,''));if(ns.length>=6&&(st.includes(ns)||dice(ns,st)>0.7))sc+=5;
+        if(sc>bs){bs=sc;best=s;tie=false}else if(sc===bs&&sc>0)tie=true}
+      if(best&&!tie){best.files.push(it);if(best.word.length&&best.files.length===1&&!best.tail)best.useWord=keepWord(best)}else tray.push(it)}
+  }
+  // ส่วนหน้าคั่นสุดท้ายในไฟล์หลัก: แยก k หน้าสุดท้ายไปเป็น "ท้ายเล่ม" (สัญญาที่รวมมาในไฟล์เดียวกัน)
+  const isLastDiv=s=>s.div!=null&&s===secs.filter(x=>x.div!=null).sort((a,b)=>b.div-a.div)[0];
+  function splitTail(s,k){const t=secs.find(x=>x.tail);if(!t)return;s.split=k;s.word=s.wordAll.slice(0,s.wordAll.length-k);t.word=s.wordAll.slice(s.wordAll.length-k);t.useWord=!!k}
+  // ส่วนที่มีหน้าจาก Word อยู่แล้ว (เช่น รูปเก่าใน Word) และมีไฟล์มาวาง → ไม่ใช้หน้า Word ยกเว้นแบบเล่มจำไว้ว่าใช้
+  const keepWord=s=>!!((T.sec||{})[s.key]||{}).useWord;
+
+  /* ---------- ลำดับหน้าในเล่ม ---------- */
+  function plan(){
+    const seq=[],P=M.pages;let startAt=M.tocIdx>=0?M.tocIdx+1:1;
+    for(const i of M.front)seq.push({main:i,num:i>=startAt,front:true,sec:null});
+    for(const s of secs){if(!s.on)continue;const mine=[];
+      if(s.div!=null)mine.push({main:s.div});else if(s.gen)mine.push({gen:s});
+      if(s.useWord)s.word.forEach(i=>mine.push({main:i}));
+      for(const it of s.files)for(let p=0;p<it.n;p++)mine.push({item:it,p});
+      if(s.tail&&!s.files.length&&!(s.useWord&&s.word.length))continue;if(!s.div&&!s.gen&&!mine.length)continue;
+      mine.forEach(x=>{x.num=s.num;x.sec=s;seq.push(x)})}
+    let c=0,started=false;const startIdx=seq.findIndex(x=>x.front?x.main>=startAt:true);
+    seq.forEach((x,i)=>{if(i>=startIdx&&startIdx>=0)started=true;x.n=started?++c:null});
+    return seq;
+  }
+  function rowNums(seq){const out=new Map();
+    for(const r of rows){if(!r.link){out.set(r.id,'');continue}
+      let ps;if(r.link.startsWith('f:')){const i=+r.link.slice(2);ps=seq.filter(x=>x.front&&x.main===i)}else{const k=r.link.slice(2);ps=seq.filter(x=>x.sec&&x.sec.key===k)}
+      const ns=ps.map(x=>x.n).filter(n=>n!=null);out.set(r.id,ns.length?(ns.length>1?`${ns[0]}-${ns.at(-1)}`:String(ns[0])):null)}
+    return out}
+  // ลำดับแถวบนจอ = ลำดับที่จะพิมพ์ (แถวไม่มีเลขอยู่หน้าแถวถัดไป)
+  function rowOrder(seq,nums){const key=new Map();let nx=1e6;
+    for(let i=rows.length-1;i>=0;i--){const r=rows[i],v=nums.get(r.id),f=v?parseInt(v,10):null;if(f==null)key.set(r.id,nx-0.5);else{nx=f;key.set(r.id,f)}}
+    const ord=new Map(rows.map((r,i)=>[r.id,i]));return [...rows].sort((a,b)=>(key.get(a.id)-key.get(b.id))||(ord.get(a.id)-ord.get(b.id)))}
+  // แถวที่จะพิมพ์ เรียงตามหน้าในเล่ม · แถวกลุ่มอยู่หน้าแถวถัดไปเสมอ
+  function tocRows(seq){const nums=rowNums(seq),first=new Map();
+    rows.forEach(r=>{const v=nums.get(r.id);first.set(r.id,v?parseInt(v,10):null)});
+    const vis=rows.filter(r=>!r.hide&&(r.group||nums.get(r.id)));
+    const key=new Map();for(let i=vis.length-1,nx=1e6;i>=0;i--){const r=vis[i];if(r.group){key.set(r.id,nx-0.5)}else{nx=first.get(r.id)??nx;key.set(r.id,nx)}}
+    const ord=new Map(vis.map((r,i)=>[r.id,i]));
+    const out=[...vis].sort((a,b)=>(key.get(a.id)-key.get(b.id))||(ord.get(a.id)-ord.get(b.id)));
+    // แถวกลุ่มที่ไม่มีแถวลูกตามหลัง (ลูกย้ายไปที่อื่นหมด) ไม่พิมพ์
+    return out.filter((r,i)=>!r.group||(out[i+1]&&!out[i+1].group&&out[i+1].bullet)).map(r=>({...r,num:r.group?'':nums.get(r.id)}))}
+
+  /* ---------- วาดตัวหนังสือเป็นรูป (ฟอนต์ไทยในเครื่อง) ---------- */
+  const K=300/72;
+  function fontOf(name,bold,pt){const f=fontOk(name)?name:APP_FONT;return `${bold?'bold ':''}${pt*K}px "${f}"`}
+  async function pngOf(c,out){const b=await new Promise(r=>c.toBlob(r,'image/png'));return out.embedPng(new Uint8Array(await b.arrayBuffer()))}
+  // ภาพเลขหน้า: กล่องกว้างพอดี baseline ที่ 1.1·size
+  async function textImg(out,text,pt,font,bold){const c=el('canvas'),x=c.getContext('2d');x.font=fontOf(font,bold,pt);const w=Math.ceil(x.measureText(text).width)+4;
+    c.width=w;c.height=Math.ceil(pt*K*1.5);const y=c.getContext('2d');y.font=fontOf(font,bold,pt);y.fillStyle='#000';y.fillText(text,2,pt*K*1.1);return {img:await pngOf(c,out),w:w/K,h:c.height/K,base:pt*1.1}}
+  function viewBox(page){const box=page.getCropBox(),rot=((page.getRotation().angle%360)+360)%360,sw=rot===90||rot===270;
+    return {box,rot,W:box.width,H:box.height,vw:sw?box.height:box.width,vh:sw?box.width:box.height,
+      at:(px,py)=>{const W=box.width,H=box.height;const [x,y]=rot===90?[W-py,px]:rot===180?[W-px,H-py]:rot===270?[py,H-px]:[px,py];return [box.x+x,box.y+y]}}}
+  async function stampNum(out,page,n,bg){const N=T.num,v=viewBox(page),t=await textImg(out,String(n),N.size,N.font,false);
+    const vx=v.vw-N.right*MM-t.w+2,vyTop=N.top*MM-t.base;   // มุมบนซ้ายของภาพ (นับจากบน)
+    if(bg){const [bx,by]=v.at(vx-1,v.vh-vyTop-t.h+N.size*0.15);page.drawRectangle({x:bx,y:by,width:t.w+2,height:N.size*1.15,color:rgb(1,1,1),rotate:degrees(v.rot)})}
+    const [x,y]=v.at(vx,v.vh-vyTop-t.h);page.drawImage(t.img,{x,y,width:t.w,height:t.h,rotate:degrees(v.rot)})}
+  // ชื่อแถวยาวเกิน → ขึ้นบรรทัดใหม่ (แบบเล่มจุฬา): ตัดก่อน "ครั้งที่" ถ้าพอดี ไม่งั้นตัดที่ช่องว่าง/ท้ายคำ ไม่ตัดกลางคำ ไม่ย่อฟอนต์
+  const segTh=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'word'}):null;
+  function wrapLines(g,text,maxW){const fit=t=>g.measureText(t).width<=maxW;if(fit(text))return [text];
+    const c=text.lastIndexOf(' ครั้งที่');if(c>0&&fit(text.slice(0,c).trimEnd()))return [text.slice(0,c).trimEnd(),...wrapLines(g,text.slice(c).trim(),maxW)];
+    const words=segTh?[...segTh.segment(text)].map(x=>x.segment):text.split(/(?<= )/);let cur='',k=0;
+    for(;k<words.length;k++){const t=cur+words[k];if(cur.trim()&&!fit(t.trimEnd()))break;cur=t}
+    if(k>=words.length)return [cur.trim()];
+    if(!cur.trim()){let n=text.length;while(n>1&&!fit(text.slice(0,n)))n--;return [text.slice(0,n),...wrapLines(g,text.slice(n).trim(),maxW)]}
+    return [cur.trim(),...wrapLines(g,words.slice(k).join('').trim(),maxW)]}
+  // จัดแถวสารบัญเป็นหน้า: แถวไม่ขาดข้ามหน้า · แถวหัวข้อกลุ่มไม่ค้างท้ายหน้า · เต็มหน้า → หน้าสารบัญถัดไป (หัว "สารบัญ / เรื่อง หน้า" เหมือนหน้าแรก)
+  function tocLayout(list){const tc=M.toc,r=M.pages[M.tocIdx],size=tc.size,pitch=tc.pitch,W=r.W;
+    const x0=Math.max(4,tc.x0-8),x1=Math.min(W-4,tc.headX1+30),tR=Math.min(tc.cx-30,tc.headX0-6);
+    const limit=Math.max(tc.lastBase,r.H-62),per=Math.max(2,Math.floor((limit-tc.rows[0].base)/pitch)+1);
+    const g=el('canvas').getContext('2d');g.font=fontOf(T.num.font,false,size);
+    const items=list.map(row=>{const same=!!(row.orig&&row.text===row.orig.text&&row.bullet===row.orig.bullet),tx=row.bullet?row.x+32:row.x;
+      return {row,same,tx,lines:same?[null]:wrapLines(g,row.text,(tR-tx)*K)}});
+    const pages=[[]];let used=0;
+    items.forEach((it,i)=>{const nx=it.row.group&&items[i+1]?items[i+1].lines.length:0,n=it.lines.length;
+      if(used>0&&used+n+nx>per){pages.push([]);used=0}it.slot=used;pages.at(-1).push(it);used+=n});
+    return {pages,per,x0,x1,tR,size,pitch}}
+  // หน้าสารบัญ: ลบแถวเดิม แล้ววางแถวใหม่ตามลำดับเล่ม
+  // แถวที่ชื่อไม่เปลี่ยน = ตัดภาพแถวเดิมจาก PDF มาวาง (ตัวหนังสือเหมือนเดิมทุกตัว แม้ไฟล์จะมีข้อความไทยเพี้ยน)
+  // แถวที่แก้ชื่อ / แถวใหม่ = เขียนด้วยฟอนต์ในเครื่อง · เลขหน้าเขียนใหม่ทุกแถว · คืนจำนวนหน้าสารบัญ
+  async function drawToc(out,page,list,srcDoc,at){const tc=M.toc,r=M.pages[M.tocIdx],H=r.H;
+    const L=tocLayout(list),{x0,x1,tR,size,pitch}=L,top=tc.rows[0].base-size*1.05;
+    const src=srcDoc.getPage(M.tocIdx),sb=src.getCropBox();const pgs=[page];
+    for(let k=1;k<L.pages.length;k++){const [p]=await out.copyPages(srcDoc,[M.tocIdx]);out.insertPage(at+k,p);pgs.push(p)}
+    for(let k=0;k<L.pages.length;k++){const pg=pgs[k],items=L.pages[k],v=viewBox(pg),box=pg.getCropBox();
+      const used=items.length?items.at(-1).slot+items.at(-1).lines.length:1,bottom=Math.max(tc.lastBase,tc.rows[0].base+(used-1)*pitch)+size*0.45;
+      pg.drawRectangle({x:box.x+x0,y:box.y+H-bottom,width:x1-x0,height:bottom-top,color:rgb(1,1,1)});
+      const c=el('canvas');c.width=Math.ceil((x1-x0)*K);c.height=Math.ceil((bottom-top)*K);const g=c.getContext('2d');g.fillStyle='#000';g.font=fontOf(T.num.font,false,size);
+      for(const it of items){const row=it.row,base=j=>tc.rows[0].base+(it.slot+j)*pitch,yb=j=>(base(j)-top)*K;
+        if(it.same){const ob=row.orig.base,bt=ob-size*1.05,bb=ob+size*0.45;
+          const ep=await out.embedPage(src,{left:sb.x+x0,right:sb.x+tR,bottom:sb.y+H-bb,top:sb.y+H-bt});
+          pg.drawPage(ep,{x:box.x+x0,y:box.y+H-(base(0)+size*0.45),width:tR-x0,height:bb-bt})}
+        else{g.textAlign='left';if(row.bullet)g.fillText('-',(row.x-x0)*K,yb(0));it.lines.forEach((t,j)=>g.fillText(t,(it.tx-x0)*K,yb(j)))}
+        if(row.num){g.textAlign='center';g.fillText(row.num,(tc.cx-x0)*K,yb(it.lines.length-1))}}
+      const img=await pngOf(c,out);const [x,y]=v.at(x0,H-bottom);pg.drawImage(img,{x,y,width:x1-x0,height:bottom-top})}
+    return pgs.length}
+  // หน้าคั่นใหม่: ใช้หน้าคั่นแรกของ Word เป็นแบบ ลบตัวหนังสือเดิม เขียนชื่อใหม่ตรงกลาง
+  async function genDivider(out,src,title){const d=secs.find(s=>s.div!=null);
+    if(!d){const p=out.addPage([M.pages[0].W,M.pages[0].H]);await centerText(out,p,title,M.pages[0].H/2,36,M.pages[0].W,M.pages[0].H);return p}
+    const [p]=await out.copyPages(src,[d.div]);out.addPage(p);const r=M.pages[d.div],v=viewBox(p);
+    const ys=r.body.map(l=>l.base),top=Math.min(...r.body.map(l=>l.base-l.size*1.05)),bot=Math.max(...ys)+r.body[0].size*0.4;
+    p.drawRectangle({x:v.box.x+20,y:v.box.y+r.H-bot,width:r.W-40,height:bot-top,color:rgb(1,1,1)});
+    await centerText(out,p,title,(top+bot)/2,r.body[0].size,r.W,r.H);return p}
+  async function centerText(out,p,title,cy,pt,W,H){const c=el('canvas'),g=c.getContext('2d');g.font=fontOf(T.num.font,true,pt);
+    const words=title.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(cur&&g.measureText(t).width>(W-140)*K){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);
+    const lh=pt*1.5;c.width=Math.ceil((W-40)*K);c.height=Math.ceil(lines.length*lh*K+pt*0.6*K);const y=c.getContext('2d');y.font=fontOf(T.num.font,true,pt);y.fillStyle='#000';y.textAlign='center';
+    lines.forEach((l,i)=>y.fillText(l,c.width/2,(i*lh+pt*1.15)*K));const img=await pngOf(c,out),h=c.height/K;
+    p.drawImage(img,{x:p.getCropBox().x+20,y:p.getCropBox().y+H-cy-h/2,width:W-40,height:h})}
+
+  /* ---------- สร้างเล่ม ---------- */
+  let lastBuild=null;
+  async function build(set){
+    const seq=plan(),out=await PDFDocument.create(),srcs=new Map();
+    const src=async it=>{if(!srcs.has(it.id))srcs.set(it.id,await PDFDocument.load(it.bytes,{ignoreEncryption:true,updateMetadata:false}));return srcs.get(it.id)};
+    const mainDoc=await src(M.item);const made=[];let i=0;
+    for(const x of seq){i++;if(i%5===0){set(`กำลังเรียงหน้า ${i}/${seq.length}…`);await tick()}
+      let p;if(x.main!=null){[p]=await out.copyPages(mainDoc,[x.main]);out.addPage(p)}
+      else if(x.gen)p=await genDivider(out,mainDoc,x.gen.title);
+      else if(x.item.kind==='img')p=await imageToPage(out,x.item);
+      else{[p]=await out.copyPages(await src(x.item),[x.p]);out.addPage(p)}
+      made.push([x,p])}
+    let tocN=1;if(M.toc){set('กำลังเขียนสารบัญ…');await tick();const ti=made.findIndex(([x])=>x.main===M.tocIdx);if(ti>=0)tocN=await drawToc(out,made[ti][1],tocRows(seq),mainDoc,ti)}
+    lastBuild={seq,tocN};
+    set('กำลังใส่เลขหน้า…');await tick();
+    for(const [x,p] of made)if(x.num&&x.n!=null)await stampNum(out,p,x.n,!!x.item&&T.num.bg!==false);
+    out.setTitle(outName);out.setCreator('ชุดเครื่องมือทำรายงาน');out.setProducer('ชุดเครื่องมือทำรายงาน');
+    set('กำลังสร้างไฟล์…');await tick();return await out.save();
+  }
+  // ตรวจเล่มที่ได้ (แบบเล่มจุฬา): อ่านไฟล์ผลลัพธ์ย้อน เทียบทุกหน้ากับหน้าต้นทางที่วางไว้ → เลขหน้า/สารบัญชี้หน้าที่ถูก
+  async function verify(bytes,set){const errs=[],{seq,tocN}=lastBuild,exp=[];
+    seq.forEach(x=>{exp.push(x);if(x.front&&x.main===M.tocIdx)for(let k=1;k<tocN;k++)exp.push({tocx:true})});
+    const it={id:-3,kind:'pdf',bytes,n:0},opened=[];
+    const docOf=async x=>{const s=x.main!=null?M.item:x.item;if(!s._pjs)opened.push(s);return pjsDoc(s)};
+    const fp=async(d,i)=>{const pg=await d.getPage(i+1),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+      return Math.round(vp.width)+'x'+Math.round(vp.height)+'|'+nrm(tc.items.map(t=>t.str).join('')).slice(0,400)};
+    try{const doc=await pjsDoc(it);
+      if(doc.numPages!==exp.length){errs.push(`จำนวนหน้าในไฟล์ (${doc.numPages}) ไม่ตรงกับที่วางไว้ (${exp.length})`);return errs}
+      const bad=[];
+      for(let k=0;k<exp.length;k++){const x=exp[k];if(k%10===0){set(`กำลังตรวจเล่ม ${k+1}/${exp.length}…`);await tick()}
+        if(x.tocx||x.gen||(x.front&&x.main===M.tocIdx)||(x.item&&x.item.kind==='img'))continue;
+        if(await fp(doc,k)!==await fp(await docOf(x),x.main!=null?x.main:x.p))bad.push(x.n!=null?`หน้า ${x.n}`:`หน้า PDF ${k+1}`)}
+      if(bad.length)errs.push(`หน้าในเล่มไม่ตรงกับไฟล์ที่วาง: ${bad.slice(0,8).join(', ')}${bad.length>8?' …':''}`);
+      const nums=seq.filter(x=>x.n!=null).map(x=>x.n);if(nums.some((n,i)=>n!==i+1))errs.push('เลขหน้าไม่เรียงต่อกัน');
+      const last=nums.length,rs=tocRows(seq).filter(r=>r.num);let prev=0;
+      for(const r of rs){const [a,b]=r.num.split('-').map(Number);
+        if(!(a>=1&&(b||a)<=last))errs.push(`สารบัญ “${r.text.slice(0,40)}” เลข ${r.num} เกินจำนวนหน้า (${last})`);
+        else if(a<prev)errs.push(`สารบัญ “${r.text.slice(0,40)}” เลข ${r.num} อยู่ก่อนแถวข้างบน`);prev=Math.max(prev,a)}
+      if(rs.length&&!rs.some(r=>(+r.num.split('-').pop())===last)){const s=seq.filter(x=>x.n===last)[0];errs.push(`หน้าสุดท้ายของเล่ม (${last}) ไม่อยู่ในแถวไหนของสารบัญ${s&&s.sec?` (ส่วน “${s.sec.title.slice(0,30)}”)`:''}`)}
+    }finally{dropPjs(it);opened.forEach(dropPjs)}
+    return errs}
+  // ส่วนที่มีหน้าคั่นแต่ยังไม่มีไฟล์ → ชื่อเล่มลงท้าย _ไม่ครบ
+  function missing(){return secs.filter(s=>s.on&&(s.div!=null||s.gen)&&!s.files.length&&!(s.useWord&&s.word.length))}
+  function fileName(){const b=safeName(outName).replace(/_ไม่ครบ$/,'');return b+(missing().length?'_ไม่ครบ':'')+'.pdf'}
+  function remember(){if(!T)return;
+    T.keys=secs.filter(s=>s.div!=null).map(s=>s.key);T.order=secs.map(s=>s.key);T.extra=secs.filter(s=>s.gen).map(s=>({key:s.key,title:s.title}));
+    T.sec={};for(const s of secs){T.sec[s.key]={num:s.num,useWord:s.files.length?s.useWord:undefined,toc:s.toc,split:s.split||undefined};
+      if(s.files.length){const lt=new Set(T.learn[s.key]||[]);s.files.forEach(f=>f.toks.forEach(t=>lt.add(t)));T.learn[s.key]=[...lt].slice(-40)}}
+    // คำที่อยู่ในทุกส่วน (เช่น ชื่อลูกค้า) ไม่ใช้จับคู่
+    const cnt=new Map();Object.values(T.learn).forEach(a=>a.forEach(t=>cnt.set(t,(cnt.get(t)||0)+1)));const nk=Object.keys(T.learn).length;
+    if(nk>=3)for(const k in T.learn)T.learn[k]=T.learn[k].filter(t=>cnt.get(t)<nk*0.6);
+    for(const r of rows)if(r.link&&!r.auto&&r.orig)T.links[nrm(r.orig.text)]=r.link;
+    saveTpl()}
+  async function save(view){
+    if(busyNow)return;const warn=check();if(warn.some(w=>w[0]==='err')){toast(warn.find(w=>w[0]==='err')[1],1);return}
+    const win=view?window.open('','_blank'):null;busyNow=true;
+    try{const bytes=await busy('กำลังสร้างเล่ม…',build),blob=new Blob([bytes],{type:'application/pdf'});remember();
+      const errs=await busy('กำลังตรวจเล่ม…',set=>verify(bytes,set)),tocTxt=lastBuild.tocN>1?` · สารบัญ ${lastBuild.tocN} หน้า`:'';
+      if(errs.length&&!await dialog('⚠ ตรวจเล่มแล้วพบปัญหา',el('p',{style:'white-space:pre-line;color:#c92a2a'},errs.join('\n')+'\n\nตรวจไฟล์ก่อนส่งลูกค้า · ยังจะ'+(view?'เปิดดู':'บันทึก')+'ต่อไหม?'),[[view?'เปิดดู':'บันทึกต่อ',true],['ยกเลิก',false]])){if(win)win.close();return}
+      const okTxt=errs.length?' · ⚠ มีจุดต้องตรวจ':' · ตรวจแล้ว เลขหน้า/สารบัญตรง ✓';
+      if(view){const u=URL.createObjectURL(blob);if(win)win.location.href=u;else location.href=u;toast('เปิดดูแล้ว'+tocTxt+okTxt)}
+      else{const fn=fileName();if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:fn,types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast(`บันทึกแล้ว: ${h.name} · ${fmtSize(blob.size)}${tocTxt}${okTxt}`)}catch(e){if(e.name!=='AbortError')throw e}}
+        else{download(fn,blob);toast(`บันทึกแล้ว: ${fn} · ${fmtSize(blob.size)} (อยู่ใน Downloads)${tocTxt}${okTxt}`)}}}
+    catch(e){if(win)win.close();console.error(e);toast('สร้างเล่มไม่สำเร็จ: '+(e.message||e),1)}
+    finally{busyNow=false}
+  }
+  function check(){const w=[];if(!M)return [['err','ยังไม่ได้ใส่ PDF เล่มหลัก']];
+    if(M.tocIdx<0)w.push(['warn','ไม่พบหน้าสารบัญในเล่มหลัก (หน้าที่มีคำว่า “สารบัญ”) เล่มจะไม่มีเลขในสารบัญ']);
+    else if(!M.toc)w.push(['warn','อ่านแถวในหน้าสารบัญไม่ได้ (ต้องมีหัวคอลัมน์ “หน้า” ทางขวา)']);
+    if(tray.length)w.push(['warn',`มีไฟล์ยังไม่ได้วาง ${tray.length} ไฟล์ (ไม่อยู่ในเล่ม)`]);
+    for(const s of missing())w.push(['warn',`“${s.title}” ยังไม่มีไฟล์ — ชื่อเล่มจะลงท้าย _ไม่ครบ`]);
+    for(const r of rows)if(!r.hide&&!r.group&&!r.link)w.push(['warn',`แถวสารบัญ “${r.text}” ยังไม่ได้เลือกว่าเป็นส่วนไหน (จะไม่พิมพ์)`]);
+    return w}
+
+  /* ---------- หน้าจอ ---------- */
+  function enter(app){mainEl=el('div',{class:'main'});sideEl=el('div',{class:'side'});app.append(el('div',{class:'view'},mainEl,sideEl));draw()}
+  function onDrop(fs){if(!M){const p=fs.filter(isPdf);if(p.length)setMain(p);return}addFiles(fs)}
+  // หน้าต่างเรียงไฟล์เล่มหลัก: ภาพหน้าแรก + ▲▼
+  async function orderParts(srcs){const list=[...srcs],box=el('div',{});
+    const thumbOf=async x=>{if(!x.th){const t={id:-2,kind:'pdf',bytes:x.b,n:x.n};const c=await renderPdfPage(t,0,150);dropPjs(t);x.th=c.toDataURL('image/jpeg',.7)}return x.th};
+    const render=async()=>{box.innerHTML='';for(let i=0;i<list.length;i++){const x=list[i];
+      box.append(el('div',{style:'display:flex;gap:10px;align-items:center;margin:6px 0'},el('b',{style:'width:22px'},String(i+1)),el('img',{src:await thumbOf(x),style:'height:80px;border:1px solid #ccc'}),
+        el('div',{style:'flex:1;min-width:0'},el('div',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},x.name),el('span',{class:'note'},x.n+' หน้า')),
+        el('button',{class:'sm',disabled:!i,onclick:()=>{[list[i-1],list[i]]=[list[i],list[i-1]];render()}},'▲'),
+        el('button',{class:'sm',disabled:i===list.length-1,onclick:()=>{[list[i+1],list[i]]=[list[i],list[i+1]];render()}},'▼')))}};
+    await busy('กำลังอ่านไฟล์…',render);
+    const ok=await dialog('เรียงไฟล์เล่มหลัก',el('div',{},el('p',{class:'note'},'ไฟล์จาก Word จะต่อกันเป็นเล่มหลัก ตามลำดับนี้ (ปก → สารบัญ → ตารางสรุป → …) ดูภาพหน้าแรก ถ้าลำดับผิดกด ▲ ▼ ย้าย · ไม่ต้องใส่ไฟล์สแกนตรงนี้'),box),[['ใช้ลำดับนี้',true],['ยกเลิก',false]]);
+    return ok?list:null}
+  async function addMainPart(){const fs=await pickFiles('.pdf,application/pdf',true);if(fs.length)setMain([...(M&&M.item.files||[]),...fs],true)}
+  async function pickMain(){const fs=await pickFiles('.pdf,application/pdf',true);if(fs.length)setMain(fs)}
+  async function pickMore(folder){const fs=folder?await pickFolder():await pickFiles('.pdf,application/pdf,image/*',true);if(fs.length)addFiles(fs.filter(f=>!/(^|\/)~\$/.test(f.webkitRelativePath||f.name)))}
+  let dragIt=null;
+  function chip(it,from){const c=el('div',{class:'kfile',draggable:true,title:'ลากไปวางที่ส่วนอื่นได้'},el('span',{class:'dot',style:`background:${it.color}`}),el('span',{class:'nm'},it.name),el('span',{class:'note'},it.kind==='pdf'?`${it.n} หน้า`:'รูป'),
+      el('button',{class:'sm',title:'ดูไฟล์',onclick:()=>peek(it)},'👁'),
+      from!==tray?el('button',{class:'sm',title:'เอาออกไปไว้ “ยังไม่ได้วาง”',onclick:()=>{rm(it);tray.push(it);draw()}},'✕'):el('button',{class:'sm',title:'ลบไฟล์นี้ทิ้ง',onclick:()=>{rm(it);draw()}},'🗑'));
+    c.addEventListener('dragstart',e=>{dragIt=it;e.dataTransfer.setData('text/x-kit','1');e.dataTransfer.effectAllowed='move'});c.addEventListener('dragend',()=>{dragIt=null});return c}
+  function rm(it){for(const s of secs)s.files=s.files.filter(x=>x!==it);tray=tray.filter(x=>x!==it)}
+  function dropZone(node,onit){node.addEventListener('dragover',e=>{if(dragIt||[...e.dataTransfer.types].includes('Files')){e.preventDefault();e.stopPropagation();node.classList.add('kover')}});
+    node.addEventListener('dragleave',()=>node.classList.remove('kover'));
+    node.addEventListener('drop',async e=>{node.classList.remove('kover');if(dragIt){e.preventDefault();e.stopPropagation();const it=dragIt;dragIt=null;rm(it);onit(it);draw();return}
+      const fs=[...e.dataTransfer.files];if(!fs.length||!M)return;e.preventDefault();e.stopPropagation();const before=new Set([...tray]);
+      const its=[];await busy('กำลังอ่านไฟล์…',async()=>{for(const f of fs.filter(f=>isPdf(f)||isImg(f)))try{its.push(await readItem(f))}catch(x){toast(f.name+': เปิดไม่ได้',1)}});its.forEach(onit);draw()})}
+  async function peek(it){const box=el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;max-height:70vh;overflow:auto'});dialog(it.name,box,[['ปิด',true]]);
+    if(it.kind==='img'){box.append(el('img',{src:URL.createObjectURL(new Blob([it.bytes])),style:'max-width:100%'}));return}
+    for(let p=0;p<Math.min(it.n,40);p++){const c=await renderPdfPage(it,p,260);c.style.cssText='box-shadow:0 1px 4px rgba(0,0,0,.25)';box.append(c)}}
+  function thumb(p,cls){const im=el('img',{class:'kth '+(cls||''),alt:''});const key='k'+M.item.id+':'+p;
+    if(thumbs.has(key))im.src=thumbs.get(key);else renderPdfPage(M.item,p,220).then(c=>new Promise(r=>c.toBlob(r,'image/jpeg',.8))).then(b=>{const u=URL.createObjectURL(b);thumbs.set(key,u);im.src=u}).catch(()=>{});
+    im.title=`หน้า ${p+1} ของ PDF จาก Word · คลิกเพื่อดูใหญ่`;im.onclick=async()=>{const c=await renderPdfPage(M.item,p,1400);c.style.cssText='max-width:86vw;max-height:76vh';dialog(`หน้า ${p+1}`,c,[['ปิด',true]])};return im}
+    function draw(){
+    if(!mainEl)return;mainEl.innerHTML='';sideEl.innerHTML='';sideEl.classList.toggle('wide',!!M);
+    if(!M){mainEl.append(el('div',{class:'drop',style:'padding:60px 20px',onclick:pickMain},el('b',{style:'font-size:18px'},'① ใส่ PDF เล่มหลักที่เซฟจาก Word'),el('br'),
+        'ไฟล์ที่มี ปก · สารบัญ · ตารางสรุป · หน้าคั่น (เปิด Word → ไฟล์ → บันทึกเป็น → PDF) · คลิกเพื่อเลือก หรือลากไฟล์มาวาง',el('br'),el('span',{style:'font-size:14px'},'เซฟแยกหลายไฟล์? เลือกไฟล์แรก (ปก) ก่อน แล้วกด “＋ เพิ่มไฟล์จาก Word อีก” ทางขวา ทีละไฟล์')));
+      sideEl.append(el('h2',{},'รวมเล่ม PM'),el('p',{class:'note'},'ใช้แทนการรวมไฟล์ใน Foxit: ใส่ PDF จาก Word ตามด้วยไฟล์สแกนและหน้ารูป ระบบแทรกไฟล์หลังหน้าคั่น ใส่เลขหน้า และเติมเลขหน้าในสารบัญให้'),
+        el('ol',{class:'note',style:'padding-left:18px'},el('li',{},'เซฟ Word เล่มหลักเป็น PDF (ไฟล์เดียว หรือแยกหลายไฟล์ก็ได้)'),el('li',{},'ใส่ไฟล์นั้นที่นี่'),el('li',{},'ใส่ไฟล์อื่นทั้งหมด (เลือกทั้งโฟลเดอร์ได้)'),el('li',{},'ตรวจว่าไฟล์อยู่ถูกส่วน แล้วกดบันทึก')),
+        el('button',{class:'pri big',onclick:pickMain},'📄 เลือก PDF เล่มหลัก'));return}
+    const seq=plan(),nums=rowNums(seq);
+    const pagesOf=s=>{const ns=seq.filter(x=>x.sec===s).map(x=>x.n).filter(n=>n!=null);return ns.length?(ns.length>1?`หน้า ${ns[0]}–${ns.at(-1)}`:`หน้า ${ns[0]}`):''};
+    // หน้าแรก ๆ
+    const front=el('div',{class:'ksec kfront'},el('div',{class:'khd'},el('b',{},'ต้นเล่ม (จาก Word)'),el('span',{class:'note'},`${M.front.length} หน้า · ปก/สารบัญไม่ใส่เลข`)),el('div',{class:'kths'},...M.front.map(i=>thumb(i))));
+    if(M.tocIdx<0)front.append(el('div',{class:'warnbox'},'ไม่พบหน้าสารบัญ (หน้าที่มีคำว่า “สารบัญ”)'));
+    mainEl.append(el('div',{class:'hint'},'👆 ลากชื่อไฟล์ไปวางในส่วนที่ถูกต้อง · ▲▼ ย้ายส่วนทั้งส่วน (หน้าคั่น + ไฟล์ + แถวในสารบัญย้ายตาม)'),front);
+    secs.forEach((s,i)=>{
+      const card=el('div',{class:'ksec'+(s.on?'':' off')});
+      const title=s.gen?el('input',{type:'text',value:s.title,style:'flex:1;font-weight:700',onchange:e=>{const t=e.target.value.trim()||s.title;rows.filter(r=>r.link==='s:'+s.key).forEach(r=>r.link='s:'+(s.key='g:'+nrm(t)));s.title=t;rows.filter(r=>r.auto&&r.link==='s:'+s.key).forEach(r=>r.text=s.toc||t);draw()}}):el('b',{style:'flex:1'},s.title);
+      card.append(el('div',{class:'khd'},
+        el('button',{class:'sm',title:'ย้ายขึ้น',disabled:!i,onclick:()=>{[secs[i-1],secs[i]]=[secs[i],secs[i-1]];draw()}},'▲'),
+        el('button',{class:'sm',title:'ย้ายลง',disabled:i===secs.length-1,onclick:()=>{[secs[i+1],secs[i]]=[secs[i],secs[i+1]];draw()}},'▼'),
+        title,el('span',{class:'kpg'},s.on?pagesOf(s):'ไม่ใส่ในเล่ม'),
+        el('label',{class:'ck',title:'หน้าของส่วนนี้นับเลขเสมอ ติ๊กออก = ไม่พิมพ์เลขบนหน้า'},el('input',{type:'checkbox',checked:s.num,onchange:e=>{s.num=e.target.checked;draw()}}),'พิมพ์เลขหน้า'),
+        s.div!=null?el('label',{class:'ck',title:'ติ๊กออก = ตัดส่วนนี้ (หน้าคั่น + ไฟล์ + แถวสารบัญ) ออกจากเล่มรอบนี้'},el('input',{type:'checkbox',checked:s.on,onchange:e=>{s.on=e.target.checked;draw()}}),'ใส่ในเล่ม'):null,
+        s.gen?el('button',{class:'sm',title:'ลบส่วนนี้',onclick:()=>{tray.push(...s.files);secs.splice(i,1);rows=rows.filter(r=>r.link!=='s:'+s.key||!r.auto);draw()}},'✕'):null));
+      const body=el('div',{class:'kbody'});
+      if(s.div!=null)body.append(el('div',{class:'kcol'},thumb(s.div),el('span',{class:'note'},'หน้าคั่น')));
+      else if(s.gen)body.append(el('div',{class:'kcol'},el('div',{class:'kth kgen'},s.title),el('span',{class:'note'},'หน้าคั่นใหม่')));
+      if(s.word.length)body.append(el('div',{class:'kcol',style:'align-items:flex-start'},el('div',{class:'kths'},...s.word.slice(0,s.word.length>12?6:12).map(p=>thumb(p,s.useWord?'':'dim')),s.word.length>12?el('span',{class:'note'},`… อีก ${s.word.length-6} หน้า`):null),
+        el('label',{class:'ck'},el('input',{type:'checkbox',checked:s.useWord,onchange:e=>{s.useWord=e.target.checked;draw()}}),s.tail?`หน้าที่แยกมาจากส่วนก่อนหน้า ${s.word.length} หน้า`:`ใช้หน้าจาก PDF เล่มหลัก ${s.word.length} หน้า`)));
+      if(s.wordAll&&s.wordAll.length>1&&isLastDiv(s)){const sel=el('select',{title:'เมื่อหน้าท้ายเล่ม (เช่น สัญญา) รวมอยู่ในไฟล์เดียวกันโดยไม่มีหน้าคั่น',onchange:()=>{splitTail(s,+sel.value);draw()}},
+          el('option',{value:0},'ไม่แยก'),...[...Array(Math.min(10,s.wordAll.length-1)).keys()].map(k=>el('option',{value:k+1},`แยก ${k+1} หน้าสุดท้ายไป “ท้ายเล่ม”`)));sel.value=s.split||0;
+        body.append(el('div',{class:'kcol',style:'align-items:flex-start'},el('span',{class:'note'},'หน้าท้ายเล่มรวมอยู่ในไฟล์นี้?'),sel))}
+      const files=el('div',{class:'kfiles'},...s.files.map(it=>chip(it,s)),s.files.length?null:el('div',{class:'note'},'ลากไฟล์มาวางที่นี่'));
+      dropZone(files,it=>{s.files.push(it);if(s.word.length&&s.files.length===1)s.useWord=keepWord(s)});
+      body.append(files);if(s.blank.length)body.append(el('span',{class:'note',title:'หน้าว่างใน PDF จาก Word ตัดออกให้แล้ว'},`ตัดหน้าว่าง ${s.blank.length}`));
+      card.append(body);mainEl.append(card)});
+    mainEl.append(el('button',{class:'sm',style:'margin:4px 0 14px',onclick:addSec},'＋ เพิ่มส่วนที่มีหน้าคั่นใหม่ (เช่น ใบเสนอราคา)'));
+    const tr=el('div',{class:'ksec ktray'},el('div',{class:'khd'},el('b',{},'ยังไม่ได้วาง'),el('span',{class:'note'},'ไฟล์ที่ระบบไม่แน่ใจว่าเป็นส่วนไหน ไม่อยู่ในเล่ม')),el('div',{class:'kfiles'},...tray.map(it=>chip(it,tray)),tray.length?null:el('div',{class:'note'},'ไม่มี')));
+    dropZone(tr,it=>tray.push(it));mainEl.append(tr);
+    drawSide(seq,nums);
+  }
+  async function addSec(){const i=el('input',{type:'text',placeholder:'เช่น ใบเสนอราคา'});setTimeout(()=>i.focus(),50);
+    const r=await dialog('เพิ่มส่วนใหม่',el('div',{},el('p',{class:'note'},'ระบบทำหน้าคั่นให้ (แบบเดียวกับหน้าคั่นใน Word) และเพิ่มแถวในสารบัญ · ย้ายตำแหน่งด้วย ▲▼'),el('label',{class:'lb'},'ชื่อส่วน (ใช้ทั้งหน้าคั่นและสารบัญ)'),i),[['เพิ่ม',true],['ยกเลิก',false]]);
+    const t=(i.value||'').trim();if(!r||!t)return;const key='g:'+nrm(t);if(secs.some(s=>s.key===key)){toast('มีส่วนนี้แล้ว',1);return}
+    const s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};secs.splice(secs.length-1,0,s);
+    if(M.toc)rows.push({id:Math.max(0,...rows.map(r=>r.id))+1,text:t,bullet:false,x:M.toc.x0,link:'s:'+key,auto:true});
+    const re=tray.filter(it=>{const st=nrm(t);return it.toks.some(x=>x.length>=3&&st.includes(nrm(x)))||(/^p\d{6,}/i.test(it.name)&&/เสนอราคา/.test(t))});if(re.length){tray=tray.filter(x=>!re.includes(x));s.files.push(...re)}
+    draw()}
+  function drawSide(seq,nums){
+    const total=seq.length,last=seq.filter(x=>x.n!=null).at(-1);
+    sideEl.append(el('h2',{},'รวมเล่ม PM'),
+      el('div',{class:'note'},el('b',{},M.item.parts.length>1?`${M.item.parts.length} ไฟล์: `+M.item.parts.map(x=>x.name).join(' + '):M.item.name),el('br'),`${M.item.n} หน้าจาก PDF เล่มหลัก · เล่มรวม ${total} หน้า`+(last?` · เลขหน้า 1–${last.n}`:'')),
+      el('button',{class:'big',style:'margin:8px 0 4px',title:'ถ้าเซฟ Word เป็น PDF แยกหลายไฟล์ (ปก / สารบัญ / เนื้อหา …) กดเพิ่มทีละไฟล์',onclick:addMainPart},'＋ เพิ่มไฟล์จาก Word อีก (กรณีเซฟแยกไฟล์)'),
+      el('div',{style:'display:flex;gap:6px;margin:4px 0 8px'},el('button',{class:'sm',onclick:pickMain},'เปลี่ยนเล่มหลัก')),
+      el('button',{class:'big',onclick:()=>pickMore(true)},'📂 ใส่ไฟล์ทั้งโฟลเดอร์'),
+      el('button',{class:'big',style:'margin-top:6px',onclick:()=>pickMore(false)},'➕ ใส่ไฟล์'));
+    // สารบัญ
+    if(M.toc){const sec=el('section',{},el('b',{},'สารบัญ'),el('p',{class:'note',style:'margin:2px 0 6px'},'แก้ชื่อแถวได้ · เลือกว่าแถวเป็นส่วนไหน · ☐ = ไม่พิมพ์แถวนี้'));
+      const opts=[['','— แถวหัวข้อกลุ่ม (ไม่มีเลข) —'],...M.front.filter(i=>M.pages[i].kind==='body').map(i=>['f:'+i,`ต้นเล่ม: ${(M.pages[i].title||'หน้า '+(i+1)).slice(0,40)}`]),...secs.map(s=>['s:'+s.key,(s.tail?'':'ส่วน: ')+s.title.slice(0,40)])];
+      for(const r of rowOrder(seq,nums)){const sel=el('select',{onchange:()=>{r.link=sel.value||null;r.group=!r.link;draw()}},...opts.map(([v,t])=>el('option',{value:v},t)));sel.value=r.link||'';
+        const n=r.link?nums.get(r.id):'';
+        sec.append(el('div',{class:'krow'+(r.hide?' off':'')},el('input',{type:'checkbox',checked:!r.hide,onchange:e=>{r.hide=!e.target.checked;draw()}}),
+          el('div',{style:'flex:1;min-width:0'},el('input',{type:'text',value:(r.bullet?'- ':'')+r.text,onchange:e=>{let v=e.target.value;r.bullet=/^\s*-\s*/.test(v);r.text=v.replace(/^\s*-\s*/,'').trim();if(r.orig){T.rename=T.rename||{};if(nrm(r.text)===nrm(r.orig.text)&&r.bullet===r.orig.bullet)delete T.rename[nrm(r.orig.text)];else T.rename[nrm(r.orig.text)]={text:r.text,bullet:r.bullet};saveTpl()}if(r.auto){const s=secs.find(s=>'s:'+s.key===r.link);if(s)s.toc=r.text}draw()}}),sel),
+          el('span',{class:'kpg'},r.link?(n||'—'):'')))}
+      sec.append(el('button',{class:'sm',style:'margin-top:6px',onclick:previewToc},'👁 ดูหน้าสารบัญ'));sideEl.append(sec)}
+    // เลขหน้า
+    const N=T.num,nb=(k,a,b,st)=>el('input',{type:'number',min:a,max:b,step:st||1,value:N[k],onchange:e=>{N[k]=Math.max(a,Math.min(b,+e.target.value||NUM0[k]));saveTpl()}});
+    sideEl.append(el('section',{},el('b',{},'เลขหน้า (มุมขวาบน)'),el('p',{class:'note',style:'margin:2px 0 6px'},'เริ่มนับ 1 ที่หน้าถัดจากสารบัญ · ปกและสารบัญไม่พิมพ์เลข'),
+      el('div',{class:'row'},el('div',{},el('label',{class:'lb'},'ขนาด'),nb('size',8,24)),el('div',{},el('label',{class:'lb'},'ห่างขอบขวา มม.'),nb('right',3,50,0.1)),el('div',{},el('label',{class:'lb'},'ห่างขอบบน มม.'),nb('top',3,40,0.1))),
+      el('label',{class:'lb'},'ฟอนต์'),fontSelect(N.font,f=>{N.font=f;saveTpl()}),
+      el('label',{class:'ck'},el('input',{type:'checkbox',checked:N.bg!==false,onchange:e=>{N.bg=e.target.checked;saveTpl()}}),'พื้นขาวรองหลังเลข บนหน้าสแกน')));
+    const warn=check();
+    sideEl.append(el('section',{},el('b',{},'บันทึก'),...warn.map(([k,w])=>el('div',{class:k==='err'?'warnbox':'warnbox'},'⚠ '+w)),
+      el('label',{class:'lb'},'ชื่อไฟล์'),el('input',{type:'text',value:outName,oninput:e=>{outName=e.target.value}}),
+      missing().length?el('p',{class:'note',style:'color:#c92a2a;margin:4px 0 0'},`จะบันทึกเป็น “${fileName()}” (ยังขาด ${missing().length} ส่วน)`):'',
+      el('button',{class:'pri big',style:'margin-top:10px',onclick:()=>save(false)},'⬇ บันทึกเล่ม PDF'),
+      el('button',{class:'big',style:'margin-top:6px',onclick:()=>save(true)},'👁 เปิดดูก่อน'),
+      el('p',{class:'note'},`แบบเล่ม “${tname}”: จำตำแหน่งไฟล์ ลำดับส่วน และเลขหน้า ไว้ใช้รอบหน้า (เก็บในเบราว์เซอร์นี้)`),
+      el('button',{class:'sm',onclick:async()=>{if(await confirmBox('เริ่มเล่มใหม่','ล้างงานรวมเล่มนี้? (ไฟล์ที่บันทึกไว้แล้วไม่ถูกลบ · แบบเล่มยังอยู่)','เริ่มใหม่')){if(M)dropPjs(M.item);M=null;secs=[];rows=[];tray=[];draw()}}},'🗑 เริ่มเล่มใหม่')));
+  }
+  async function previewToc(){try{const bytes=await busy('กำลังวาดสารบัญ…',async()=>{const seq=plan(),out=await PDFDocument.create(),src=await PDFDocument.load(M.item.bytes,{ignoreEncryption:true});
+      const [p]=await out.copyPages(src,[M.tocIdx]);out.addPage(p);const n=await drawToc(out,p,tocRows(seq),src,0);return {b:await out.save(),n}});
+    const it={id:-1,kind:'pdf',bytes:bytes.b,n:bytes.n},box=el('div',{style:'display:flex;gap:10px;overflow:auto;max-width:88vw'});
+    for(let k=0;k<bytes.n;k++){const c=await renderPdfPage(it,k,1100);c.style.cssText=`max-height:76vh;max-width:${bytes.n>1?42:86}vw;box-shadow:0 1px 6px rgba(0,0,0,.25)`;box.append(c)}dropPjs(it);
+    dialog(bytes.n>1?`ตัวอย่างหน้าสารบัญ (${bytes.n} หน้า)`:'ตัวอย่างหน้าสารบัญ',box,[['ปิด',true]])}
+    catch(e){console.error(e);toast('วาดสารบัญไม่ได้: '+(e.message||e),1)}}
+  // หน้ารูปที่สร้างจากเครื่องมือทำรายงานรูป
+  async function addGenerated(name,bytes){go('kit');await addFiles([new File([bytes],name,{type:'application/pdf'})]);return true}
+  const _dbg={setMain,addFiles,st:()=>({M,secs,rows,tray,T,tname}),plan,tocRows:()=>tocRows(plan()),build:()=>build(()=>{}),verify:b=>verify(b,()=>{}),lastBuild:()=>lastBuild,fileName,tocLayout:()=>tocLayout(tocRows(plan())),addSecRaw:(t,at)=>{const key='g:'+nrm(t),s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};secs.splice(at??secs.length-1,0,s);rows.push({id:999+sid,text:t,bullet:false,x:M.toc.x0,link:'s:'+key,auto:true});draw();return s},move:(key,to)=>{const i=secs.findIndex(s=>s.key===key);const [s]=secs.splice(i,1);secs.splice(to,0,s);draw()},draw,remember};
+  return {title:'รวมเล่ม PM',enter,onDrop,addGenerated,hasMain:()=>!!M,addMainPart,dirty:()=>!!M,_dbg};
+})();
+
 /* ================= รวม / แยก PDF ================= */
 VIEWS.pdf=(()=>{
   let m=newModel(),main,side,name='';
@@ -1263,16 +1720,12 @@ VIEWS.photo=(()=>{
   function allPages(){const out=[];groups.forEach((g,gi)=>{const hdr=header(g),txt=S.hdrAll,lg=logoNext(),hdrN=txt&&(lg||!S.logo)?hdr:header(g,{noLogo:!lg,noText:!txt}),np=pagesOf(g);for(let pg=0;pg<np;pg++){const hh=pg===0||txt||lg,hd=pg===0?hdr:hdrN;const L=slots(g,hh,hd);out.push({g,gi,pg,np,hh,hdr:hd,L,items:g.photos.slice(pg*L.per,(pg+1)*L.per)})}});return out}
 
   /* ---------- หน้าจอ ---------- */
-  let pressing=false,deferDraw=false;
-  const deferBlur=()=>{if(pressing)deferDraw=true;else draw()};
   function enter(app){
-    main=el('div',{class:'main pmain'});side=el('div',{class:'side'});const vw=el('div',{class:'view'},main,side);app.append(vw);
-    const endPress=()=>{pressing=false;if(deferDraw)setTimeout(()=>{if(deferDraw&&main&&main.isConnected){deferDraw=false;draw()}},0)};
-    vw.addEventListener('pointerdown',()=>{pressing=true;addEventListener('pointerup',endPress,{once:true});addEventListener('pointercancel',endPress,{once:true})},true);
+    main=el('div',{class:'main pmain'});side=el('div',{class:'side'});app.append(el('div',{class:'view'},main,side));
     if(!groups.length)groups=[newGroup()];migrateOld();loadLogoAR();show(step);
   }
   function show(i){step=i;if(simple){$('#steps').innerHTML='';if(step<1)step=1}else setSteps(STEPS,step,show,j=>j===1?total()>0:false);draw()}
-  function draw(){deferDraw=false;if(!main)return;if(simple){drawSimple();return}side.style.display='';drawPapers();drawSide()}
+  function draw(){if(!main)return;if(simple){drawSimple();return}side.style.display='';drawPapers();drawSide()}
   function drawPapers(){
     const G=geo(),st=document.documentElement.style,sc=main.scrollTop;
     st.setProperty('--pw',G.W+'mm');st.setProperty('--ph',G.H+'mm');st.setProperty('--mt','0');st.setProperty('--mb','0');st.setProperty('--ml','0');st.setProperty('--mr','0');
@@ -1304,10 +1757,10 @@ VIEWS.photo=(()=>{
     if(hh&&hdr.H){
       const h=el('div',{class:'ph',style:`position:absolute;left:${G.ml}mm;top:${G.mt}mm;width:${G.bw}mm;height:${hdr.H-(g.lay.hgap??3)}mm`});
       if(hdr.logo)h.append(el('img',{class:'lg',src:S.logo,style:`width:${hdr.logo.w}mm;height:${hdr.logo.h}mm;margin-bottom:${LGAP}mm`}));
-      let t0=g.title;const t=el('div',{class:'t',contentEditable:'true',spellcheck:false,'data-ph':'หัวเรื่อง'},g.title);
-      t.addEventListener('focus',()=>{t0=g.title});t.addEventListener('input',()=>{g.title=t.innerText.replace(/\n+/g,' ');changed()});t.addEventListener('blur',()=>{if(g.title!==t0)deferBlur()});t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}});
-      let s0=g.sub;const s=el('div',{class:'s',contentEditable:'true',spellcheck:false,'data-ph':'รายละเอียด (Enter = ขึ้นบรรทัดใหม่)',style:hdr.lines.some(l=>l.gap)?`margin-top:${TGAP}mm`:''},g.sub);
-      s.addEventListener('focus',()=>{s0=g.sub});s.addEventListener('input',()=>{g.sub=s.innerText.replace(/\n$/,'');changed()});s.addEventListener('blur',()=>{if(g.sub!==s0)deferBlur()});
+      const t=el('div',{class:'t',contentEditable:'true',spellcheck:false,'data-ph':'หัวเรื่อง'},g.title);
+      t.addEventListener('input',()=>{g.title=t.innerText.replace(/\n+/g,' ');changed()});t.addEventListener('blur',()=>draw());t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}});
+      const s=el('div',{class:'s',contentEditable:'true',spellcheck:false,'data-ph':'รายละเอียด (Enter = ขึ้นบรรทัดใหม่)',style:hdr.lines.some(l=>l.gap)?`margin-top:${TGAP}mm`:''},g.sub);
+      s.addEventListener('input',()=>{g.sub=s.innerText.replace(/\n$/,'');changed()});s.addEventListener('blur',()=>draw());
       if(!hdr.noText)h.append(t,s);pp.append(h);
     }
     L.slots.forEach((sl,i)=>{
@@ -1632,7 +2085,7 @@ VIEWS.photo=(()=>{
     try{const bytes=await busy('กำลังสร้าง PDF…',buildPdf),blob=new Blob([bytes],{type:'application/pdf'});await doneBox(await saveOut(blob,safeName(groups[0].title||'หน้ารูปภาพ')+'.pdf','pdf'),`ขนาดไฟล์ ${fmtSize(blob.size)}`)}
     catch(e){console.error(e);toast('สร้าง PDF ไม่สำเร็จ: '+(e.message||e),1)}}
   async function toBook(){if(!total()){toast('ยังไม่มีรูป',1);return}if(!checkFit())return;
-    try{const bytes=await busy('กำลังสร้างหน้ารูป…',buildPdf);await VIEWS.book.addGenerated(`หน้ารูป_${safeName(groups[0].title||'รูปภาพ')}.pdf`,bytes);toast('ส่งหน้ารูปเข้าเล่มแล้ว (ต่อท้ายเล่ม ลากย้ายได้)')}
+    try{const bytes=await busy('กำลังสร้างหน้ารูป…',buildPdf);const nm=`${safeName(groups[0].title||'หน้ารูป')}.pdf`;if(VIEWS.kit&&VIEWS.kit.hasMain()){await VIEWS.kit.addGenerated(nm,bytes);toast('ส่งหน้ารูปเข้า “รวมเล่ม PM” แล้ว')}else{await VIEWS.book.addGenerated('หน้ารูป_'+nm,bytes);toast('ส่งหน้ารูปเข้าเล่มแล้ว (ต่อท้ายเล่ม ลากย้ายได้)')}}
     catch(e){console.error(e);toast('ส่งเข้าเล่มไม่สำเร็จ: '+(e.message||e),1)}}
 
   /* ---------- Word ---------- */
@@ -1709,11 +2162,10 @@ VIEWS.photo=(()=>{
     catch(e){console.error(e);toast('ใส่รูปไม่สำเร็จ: '+(e.message||e),1)}
   }
   async function makeInto(pkg,mode,set){
-      const out=new Map(pkg),mp=mainPart(out),doc=xparse(out.get(mp)),body=xkid(doc.documentElement,NS.w,'body'),rp=relsPath(mp),rels=xparse(out.get(rp)||`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS.rel}"/>`),ct=xparse(out.get('[Content_Types].xml'));
+      const out=new Map(pkg),mp=mainPart(out),doc=xparse(out.get(mp)),body=xkid(doc.documentElement,NS.w,'body'),rels=xparse(out.get(relsPath(mp))),ct=xparse(out.get('[Content_Types].xml'));
       const ensureCt=(ext,type)=>{if(!xall(ct.documentElement,NS.ct,'Default').some(e=>e.getAttribute('Extension').toLowerCase()===ext)){const e=ct.createElementNS(NS.ct,'Default');e.setAttribute('Extension',ext);e.setAttribute('ContentType',type);ct.documentElement.insertBefore(e,ct.documentElement.firstChild)}};
       ensureCt('jpeg','image/jpeg');ensureCt('png','image/png');let n=0;const dir=dirOf(mp);
-      const usedRids=new Set([...rels.documentElement.children].map(e=>e.getAttribute('Id')));
-      const addMedia=(bytes,ext)=>{do{n++}while(out.has(dir+`media/rp_${n}.${ext}`)||usedRids.has('rIdRP'+n));const nm=`media/rp_${n}.${ext}`;out.set(dir+nm,bytes);const id='rIdRP'+n;usedRids.add(id);const e=rels.createElementNS(NS.rel,'Relationship');e.setAttribute('Id',id);e.setAttribute('Type',T_IMG);e.setAttribute('Target',nm);rels.documentElement.appendChild(e);return id};
+      const addMedia=(bytes,ext)=>{const nm=`media/rp_${++n}.${ext}`;out.set(dir+nm,bytes);const id='rIdRP'+n,e=rels.createElementNS(NS.rel,'Relationship');e.setAttribute('Id',id);e.setAttribute('Type',T_IMG);e.setAttribute('Target',nm);rels.documentElement.appendChild(e);return id};
       const maxPic=Math.max(0,...xall(body,NS.wp,'docPr').map(d=>+d.getAttribute('id')||0));
       const b=await bodyXml(addMedia,set,maxPic+1);
       const frag=xml=>{const d=xparse(`<w:root ${NS_DOC}>${xml}</w:root>`);return [...d.documentElement.childNodes].map(nd=>doc.importNode(nd,true))};
@@ -1784,13 +2236,12 @@ VIEWS.strip=(()=>{
   const machineList=()=>machines.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const groups=()=>{const out=[];photos.forEach((p,i)=>{if(i===0||cuts.has(key(p)))out.push({start:i,key:key(p),items:[]});out.at(-1).items.push(p)});
     out.forEach((g,i)=>{const [name,model='']=((names[g.key]??machineList()[i]??`เครื่อง ${i+1}`)+'').split('|').map(x=>x.trim());g.name=name;g.model=model;g.use=g.items.filter(p=>!excluded.has(key(p)));g.pages=Math.max(1,Math.ceil(g.use.length/PER()))});return out};
-  let savedClean=false;
-  const saveState=()=>{savedClean=false;undoStack.push({cuts:[...cuts],excluded:[...excluded],names:{...names},titles:{...titles},adj:JSON.parse(JSON.stringify(adj)),order:all.map(key)});if(undoStack.length>100)undoStack.shift()};
+  const saveState=()=>{undoStack.push({cuts:[...cuts],excluded:[...excluded],names:{...names},titles:{...titles},adj:JSON.parse(JSON.stringify(adj)),order:all.map(key)});if(undoStack.length>100)undoStack.shift()};
   function undo(){const s=undoStack.pop();if(!s)return;cuts=new Set(s.cuts);excluded=new Set(s.excluded);names=s.names;titles=s.titles||{};adj=s.adj||{};if(s.order)reorder(s.order);draw()}
   function revoke(){for(const p of all){if(p.url)URL.revokeObjectURL(p.url);if(p.thumb)URL.revokeObjectURL(p.thumb)}all=[];photos=[]}
   const isImage=f=>/^image\//i.test(f.type)||/\.(jpe?g|png|webp|bmp|gif|tiff?)$/i.test(f.name);
   async function load(files){
-    const id=++loadId,imgs=files.filter(isImage);imgs.sort((a,b)=>(a.lastModified-b.lastModified)||natCmp(a.name,b.name));revoke();savedClean=false;
+    const id=++loadId,imgs=files.filter(isImage);imgs.sort((a,b)=>(a.lastModified-b.lastModified)||natCmp(a.name,b.name));revoke();
     all=imgs.map((f,i)=>{const k=f.webkitRelativePath||f.name;return {f,i,key:k,folder:k.includes('/')?k.slice(0,k.lastIndexOf('/')):'',url:URL.createObjectURL(f),thumb:'',bad:false}});
     const pending=all.slice();photos=all.slice();hidden=new Set();cuts=new Set();excluded=new Set();names={};titles={};adj={};undoStack=[];step=0;sel=null;curG=0;result=null;skipped=files.length-imgs.length;draw();
     if(status)status.textContent=`กำลังทำภาพย่อ 0/${all.length}… (ข้าม ${files.length-imgs.length} ไฟล์ที่ไม่ใช่รูป)`;
@@ -1819,7 +2270,7 @@ VIEWS.strip=(()=>{
     backBtn=el('button',{class:'big',onclick:()=>{if(step>0)go(step-1)}},'← ขั้นก่อนหน้า');hintEl=el('span',{class:'hintx'},'');nextBtn=el('button',{class:'pri big',onclick:()=>nextFn&&nextFn()},'ถัดไป →');
     root.append(el('div',{class:'sw-top'},el('b',{},'ทำรายงานรูปภาพ'),stepName,prog,status),main,el('div',{class:'sw-foot'},backBtn,hintEl,nextBtn));draw();
   }
-  function leave(){loadId++;savedClean=false;revoke();root=null;main=null;status=null}
+  function leave(){loadId++;revoke();root=null;main=null;status=null}
   async function pickAndLoad(){const fs=await pickFolder('image/*,video/*');if(fs.length)await load(fs)}
   function setMachines(v){machines=v;draw()}
   function undoBtnEl(){return el('button',{onclick:undo},'↶ เลิกทำล่าสุด')}
@@ -1846,7 +2297,7 @@ VIEWS.strip=(()=>{
     const cnt=el('div',{class:'sw-card inf'},'');
     const upd=()=>{const n=machineList().length;cnt.textContent=n?`${n} เครื่อง`:'ยังไม่มีรายชื่อเครื่อง';setNext('ถัดไป →',n>0,n?'':'พิมพ์ชื่ออย่างน้อย 1 เครื่อง',()=>go(2))};
     main.append(...h('งานนี้มีกี่เครื่อง ชื่ออะไร','พิมพ์ชื่อเครื่องบรรทัดละเครื่อง เรียงตามลำดับที่ช่างถ่าย ใส่รุ่นได้โดยพิมพ์ “ชื่อ | รุ่น”'),
-      el('textarea',{rows:8,value:machines,placeholder:'ชื่อเครื่องที่ 1 | รุ่น\nชื่อเครื่องที่ 2 | รุ่น\nชื่อเครื่องที่ 3 | รุ่น',oninput:e=>{machines=e.target.value;savedClean=false;upd()}}),cnt,
+      el('textarea',{rows:8,value:machines,placeholder:'ชื่อเครื่องที่ 1 | รุ่น\nชื่อเครื่องที่ 2 | รุ่น\nชื่อเครื่องที่ 3 | รุ่น',oninput:e=>{machines=e.target.value;upd()}}),cnt,
       el('p',{class:'sw-sub'},'งานที่มีเครื่องเดียว พิมพ์ชื่อเครื่องเดียวได้เลย ถ้าไม่มีชื่อ ให้พิมพ์ชื่องานแทน'));
     upd();
   }
@@ -1929,7 +2380,7 @@ VIEWS.strip=(()=>{
   function easyMove(from,to){if(from===to||from<0||to<0)return;moveInGroup(0,from,to);sel=null;draw()}
   function e1(){
     const g=groups()[0];if(!g){go(0);return}
-    const subs=new Set(all.map(p=>p.folder)).size,ti=el('input',{type:'text',value:easyTitle,placeholder:'พิมพ์หัวเรื่องของรายงาน',oninput:e=>{easyTitle=e.target.value;savedClean=false}});
+    const subs=new Set(all.map(p=>p.folder)).size,ti=el('input',{type:'text',value:easyTitle,placeholder:'พิมพ์หัวเรื่องของรายงาน',oninput:e=>{easyTitle=e.target.value}});
     main.append(el('div',{class:'ez-title'},el('b',{},'หัวเรื่อง:'),ti),fmtControls(),
       el('div',{class:'ez-help'},el('span',{},'❌ กด ✕ มุมรูป = ไม่ใช้รูปนั้น'),el('span',{},'🔀 ย้ายรูป: กดรูป แล้วกดรูปตำแหน่งที่จะวาง (หรือลากไปวาง)'),el('span',{},'🖼 รูปมีป้าย “แนวนอน” กดป้ายเพื่อปรับ'),el('span',{},'↶ กดผิด กด “เลิกทำ”')));
     if(subs>1)main.append(el('div',{class:'sw-card wn'},`⚠ โฟลเดอร์ “${jobName}” มีโฟลเดอร์ย่อย ${subs} โฟลเดอร์ รูปทั้งหมดจะรวมเป็นรายงานเดียว ถ้าเลือกผิด กด “← เลือกงานอื่น”`));
@@ -1961,15 +2412,15 @@ VIEWS.strip=(()=>{
     download(name,blob);return {name,where:'ในโฟลเดอร์ Downloads (ดาวน์โหลด) ของเครื่องนี้'}}
   function easyDone(r,extra){dialog('บันทึกเสร็จแล้ว',el('div',{class:'ez-done'},el('div',{class:'ok'},'✓'),el('div',{class:'fn'},'📄 '+r.name),el('p',{},r.where),extra?el('p',{class:'note'},extra):null,el('p',{class:'note'},'เปิดไฟล์ใน Word ตรวจอีกครั้งก่อนส่งลูกค้า')),[['ตกลง',true]])}
   async function saveEasy(){const g=groups()[0];if(!g||!g.use.length){toast('ไม่มีรูปที่จะใช้',1);return}if(!easyTitle.trim()&&!await dialog('ยังไม่มีหัวเรื่อง',el('p',{},'รายงานจะไม่มีหัวเรื่อง ต้องการบันทึกต่อไหม?'),[['บันทึกต่อ',true],['กลับไปพิมพ์หัวเรื่อง',false]]))return;
-    try{const blob=await busy('กำลังสร้างไฟล์ Word…',()=>docxOf(g));const r=await saveBlob(blob,(safe(easyTitle)||safe(jobName)||'รายงานรูป')+'.docx');if(r){savedClean=true;easyDone(r)}}catch(e){console.error(e);toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}}
+    try{const blob=await busy('กำลังสร้างไฟล์ Word…',()=>docxOf(g));const r=await saveBlob(blob,(safe(easyTitle)||safe(jobName)||'รายงานรูป')+'.docx');if(r)easyDone(r)}catch(e){console.error(e);toast('บันทึกไม่สำเร็จ: '+(e.message||e),1)}}
   async function appendEasy(){const g=groups()[0];if(!g||!g.use.length)return;
     const [f]=await pickFiles('.docx');if(!f)return;let pkg;try{pkg=await readDocx(f)}catch(e){toast(e.message||'เปิดไฟล์ Word ไม่ได้',1);return}
     const how=await dialog('ใส่รูปลงรายงาน Word เดิม',el('div',{},el('p',{},`ไฟล์: ${f.name}`),el('p',{},`รูป ${g.use.length} รูป (${g.pages} หน้า) จะใส่ต่อท้ายไฟล์ ขึ้นหน้าใหม่`),el('p',{class:'note'},'ไฟล์เดิมไม่ถูกแก้ จะได้ไฟล์ใหม่ชื่อลงท้าย “(ใส่รูป)”')),[['ใส่ต่อท้ายไฟล์',1],['เลือกตำแหน่งเอง…',2],['ยกเลิก',0]]);
     if(how===2){insertFlow({pkg,fname:f.name});return}if(how!==1)return;
-    try{const blob=await busy('กำลังใส่รูปลงไฟล์ Word…',set=>insertInto(pkg,-1,[g],set));const r=await saveBlob(blob,f.name.replace(/\.docx$/i,'')+' (ใส่รูป).docx');if(r){savedClean=true;easyDone(r,'ไฟล์เดิมไม่ถูกแก้')}}catch(e){console.error(e);toast('ใส่รูปไม่สำเร็จ: '+(e.message||e),1)}}
+    try{const blob=await busy('กำลังใส่รูปลงไฟล์ Word…',set=>insertInto(pkg,-1,[g],set));const r=await saveBlob(blob,f.name.replace(/\.docx$/i,'')+' (ใส่รูป).docx');if(r)easyDone(r,'ไฟล์เดิมไม่ถูกแก้')}catch(e){console.error(e);toast('ใส่รูปไม่สำเร็จ: '+(e.message||e),1)}}
   function toggleCut(p){if(p.i===0)return;saveState();cuts.has(key(p))?cuts.delete(key(p)):cuts.add(key(p));draw()}
   async function pickLogo(){return pickAndSetLogo()}
-  function preview(gi){const g=groups()[gi];if(!g)return;let pg=0;const modal=el('div',{class:'ov'}),box=el('div',{class:'dlg',style:'max-width:900px'},el('div',{style:'display:flex;gap:8px;align-items:center;margin-bottom:8px'},el('b',{},g.name),el('span',{class:'note'},`${g.pages} หน้า`),el('button',{onclick:()=>{pg=Math.max(0,pg-1);drawPage()}},'◀'),el('span',{class:'pg'},''),el('button',{onclick:()=>{pg=Math.min(g.pages-1,pg+1);drawPage()}},'▶'),el('button',{style:'margin-left:auto',onclick:()=>modal.remove()},'ปิด')));modal.append(box);document.body.append(modal);const drawPage=()=>{box.querySelector('.pg').textContent=`หน้า ${pg+1}/${g.pages}`;const canvas=el('canvas');canvas.width=794;canvas.height=1123;canvas.style.cssText='display:block;max-height:75vh;max-width:100%;margin:auto';const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);const showHdr=hdrMode==='all'||(hdrMode==='first'&&pg===0);if(showHdr&&logo){const img=new Image(),lu=URL.createObjectURL(logo.file);img.onload=()=>{URL.revokeObjectURL(lu);const k=Math.min(189/img.width,50/img.height);c.drawImage(img,45,38,img.width*k,img.height*k)};img.onerror=()=>URL.revokeObjectURL(lu);img.src=lu}c.fillStyle='#000';c.textAlign='center';c.font=`${fmt.bold?'bold ':''}${Math.round(fmt.size*32/18)}px "${fmt.font}","Angsana New",serif`;if(showHdr)c.fillText(titleOf(g),397,135);applyLay();const top=showHdr?159:40,G=geom(),NC=lay.cols,cp=G.cellW/15,rp=G.rowH/15,pw=G.pw/15,ph=G.ph/15,P=PER();const use=g.use.slice(pg*P,pg*P+P);use.forEach((p,i)=>{const x=45+(i%NC)*cp+(cp-pw)/2,y=top+Math.floor(i/NC)*rp+(rp-ph)/2;const im=new Image();im.onload=()=>drawBox(c,im,x,y,pw,ph,adj[key(p)]||{});im.src=p.url});canvas.style.cursor='pointer';canvas.title='คลิกรูปเพื่อปรับส่วนที่แสดง';canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),k=canvas.width/r.width,col=Math.floor(((e.clientX-r.left)*k-45)/cp),row=Math.floor(((e.clientY-r.top)*k-top)/rp);if(col<0||col>=NC||row<0||row>=lay.rows)return;const p=use[row*NC+col];if(p)adjustPhoto(p).then(ok=>{if(ok)drawPage()})};box.querySelector('canvas')?.remove();box.append(canvas)};drawPage()}
+  function preview(gi){const g=groups()[gi];if(!g)return;let pg=0;const modal=el('div',{class:'ov'}),box=el('div',{class:'dlg',style:'max-width:900px'},el('div',{style:'display:flex;gap:8px;align-items:center;margin-bottom:8px'},el('b',{},g.name),el('span',{class:'note'},`${g.pages} หน้า`),el('button',{onclick:()=>{pg=Math.max(0,pg-1);drawPage()}},'◀'),el('span',{class:'pg'},''),el('button',{onclick:()=>{pg=Math.min(g.pages-1,pg+1);drawPage()}},'▶'),el('button',{style:'margin-left:auto',onclick:()=>modal.remove()},'ปิด')));modal.append(box);document.body.append(modal);const drawPage=()=>{box.querySelector('.pg').textContent=`หน้า ${pg+1}/${g.pages}`;const canvas=el('canvas');canvas.width=794;canvas.height=1123;canvas.style.cssText='display:block;max-height:75vh;max-width:100%;margin:auto';const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);const showHdr=hdrMode==='all'||(hdrMode==='first'&&pg===0);if(showHdr&&logo){const img=new Image();img.onload=()=>{const k=Math.min(189/img.width,50/img.height);c.drawImage(img,45,38,img.width*k,img.height*k)};img.src=URL.createObjectURL(logo.file)}c.fillStyle='#000';c.textAlign='center';c.font=`${fmt.bold?'bold ':''}${Math.round(fmt.size*32/18)}px "${fmt.font}","Angsana New",serif`;if(showHdr)c.fillText(titleOf(g),397,135);applyLay();const top=showHdr?159:40,G=geom(),NC=lay.cols,cp=G.cellW/15,rp=G.rowH/15,pw=G.pw/15,ph=G.ph/15,P=PER();const use=g.use.slice(pg*P,pg*P+P);use.forEach((p,i)=>{const x=45+(i%NC)*cp+(cp-pw)/2,y=top+Math.floor(i/NC)*rp+(rp-ph)/2;const im=new Image();im.onload=()=>drawBox(c,im,x,y,pw,ph,adj[key(p)]||{});im.src=p.url});canvas.style.cursor='pointer';canvas.title='คลิกรูปเพื่อปรับส่วนที่แสดง';canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),k=canvas.width/r.width,col=Math.floor(((e.clientX-r.left)*k-45)/cp),row=Math.floor(((e.clientY-r.top)*k-top)/rp);if(col<0||col>=NC||row<0||row>=lay.rows)return;const p=use[row*NC+col];if(p)adjustPhoto(p).then(ok=>{if(ok)drawPage()})};box.querySelector('canvas')?.remove();box.append(canvas)};drawPage()}
   const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   // ตัดตามกรอบ: a.fx/a.fy (0..1, ค่าเริ่มต้น .5 = กึ่งกลาง) บอกว่าจะเก็บส่วนไหนของรูปไว้
   function cropOf(w,h,a={}){const I=w/h,fx=a.fx??.5,fy=a.fy??.5;if(I>BOXR){const c=1-BOXR/I;return `<a:srcRect l="${Math.round(c*fx*100000)}" r="${Math.round(c*(1-fx)*100000)}"/>`}if(I<BOXR){const c=1-I/BOXR;return `<a:srcRect t="${Math.round(c*fy*100000)}" b="${Math.round(c*(1-fy)*100000)}"/>`}return ''}
@@ -1994,7 +2445,7 @@ VIEWS.strip=(()=>{
     const pr=dialog('ปรับรูปในรายงาน',el('div',{style:'text-align:center'},wrap,note,el('div',{style:'display:flex;gap:6px;justify-content:center;margin-top:8px'},btnFit,btnReset)),[['ตกลง',true],['ยกเลิก',false]]);setTimeout(place,30);
     const ok=await pr;if(ok){saveState();if(fit||fx!==.5||fy!==.5)adj[k]={fx,fy,fit};else delete adj[k];draw()}return !!ok}
   const pic=(id,rid,crop,line,cx=CW,cy=CH)=>`<w:r><w:rPr><w:noProof/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${id}" name="Picture ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/>${crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${line}</pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
-  async function prepPhoto(f){const a=await createImageBitmap(f);let raw=null;try{raw=await createImageBitmap(f,{imageOrientation:'none'})}catch(e){}const ext=(f.name.match(/\.(\w+)$/)||[])[1]?.toLowerCase(),valid=/^(jpe?g|png)$/.test(ext)&&(!raw||raw.width===a.width&&raw.height===a.height),big=Math.max(a.width,a.height)>1400;if(valid&&!big){const r={bytes:new Uint8Array(await f.arrayBuffer()),ext:ext==='png'?'png':'jpg',w:a.width,h:a.height};a.close?.();raw?.close?.();return r}const k=big?1280/Math.max(a.width,a.height):1,c=el('canvas');c.width=Math.max(1,Math.round(a.width*k));c.height=Math.max(1,Math.round(a.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(a,0,0,c.width,c.height);a.close?.();raw?.close?.();return {bytes:new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',.85))).arrayBuffer()),ext:'jpg',w:c.width,h:c.height}}
+  async function prepPhoto(f){const a=await createImageBitmap(f);let raw=null;try{raw=await createImageBitmap(f,{imageOrientation:'none'})}catch(e){}const ext=(f.name.match(/\.(\w+)$/)||[])[1]?.toLowerCase(),valid=/^(jpe?g|png)$/.test(ext)&&(!raw||raw.width===a.width&&raw.height===a.height),big=Math.max(a.width,a.height)>1400;if(valid&&!big){const r={bytes:new Uint8Array(await f.arrayBuffer()),ext:ext==='png'?'png':'jpg',w:a.width,h:a.height};a.close?.();raw?.close?.();return r}const k=big?1280/Math.max(a.width,a.height):1,c=el('canvas');c.width=Math.max(1,Math.round(a.width*k));c.height=Math.max(1,Math.round(a.height*k));c.getContext('2d').drawImage(a,0,0,c.width,c.height);a.close?.();raw?.close?.();return {bytes:new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',.85))).arrayBuffer()),ext:'jpg',w:c.width,h:c.height}}
   const picLine='<a:ln w="9525"><a:solidFill><a:srgbClr val="555555"/></a:solidFill></a:ln>';
   async function tableXml(g,add,id0){applyLay();const G=geom(),NC=lay.cols,lastW=TBLW-G.cellW*(NC-1);const use=g.use;let id=id0;
     const logoRun=logo&&hdrMode!=='none'?pic(id++,add(logo.bytes,logo.ext),'','',1800000,Math.round(1800000*logo.height/logo.width)):'';
@@ -2014,7 +2465,7 @@ VIEWS.strip=(()=>{
   async function buildAll(progress){const out=[];const gs=groups().filter(g=>g.use.length);for(let i=0;i<gs.length;i++){progress?.(`กำลังสร้าง Word ${i+1}/${gs.length}: ${gs[i].name}`);await tick();out.push({name:`${String(i+1).padStart(2,'0')} ${safe(titleOf(gs[i]))}.docx`,blob:await docxOf(gs[i]),n:gs[i].use.length,group:gs[i]})}return out}
   async function exportReports(){if(!photos.length){toast('เลือกโฟลเดอร์รูปก่อน',1);return}let dir=null;if(window.showDirectoryPicker){try{dir=await window.showDirectoryPicker({mode:'readwrite'})}catch(e){if(e.name==='AbortError')return}}
     try{const out=await busy('กำลังสร้าง Word…',async set=>buildAll(set));let where='';if(dir){for(const o of out){const fh=await dir.getFileHandle(o.name,{create:true}),w=await fh.createWritable();await w.write(o.blob);await w.close()}where=`บันทึกในโฟลเดอร์ที่คุณเลือก: ${dir.name}`}else{const entries=new Map();for(const o of out)entries.set(o.name,new Uint8Array(await o.blob.arrayBuffer()));download('รายงานรายเครื่อง.zip',await zip(entries,'application/zip'));where='ได้ไฟล์ ZIP ชื่อ รายงานรายเครื่อง.zip ในโฟลเดอร์ Downloads ของเครื่อง (แตกไฟล์ก่อนเปิดใน Word)'}
-      savedClean=true;result={files:out.map(o=>({name:o.name,n:o.n})),where};step=5;sel=null;draw()}
+      result={files:out.map(o=>({name:o.name,n:o.n})),where};step=5;sel=null;draw()}
     catch(e){console.error(e);toast('ส่งออกไม่สำเร็จ: '+(e.message||e),1)}}
   async function setLogoFile(f){try{const b=await createImageBitmap(f);logo={file:f,width:b.width,height:b.height,bytes:new Uint8Array(await f.arrayBuffer()),ext:/png/i.test(f.type)||/\.png$/i.test(f.name)?'png':'jpg'};b.close?.();
     if(logo.bytes.length>1500000||!ls.set('stripLogo',{b64:u8b64(logo.bytes),ext:logo.ext,w:logo.width,h:logo.height}))toast('ใส่โลโก้แล้ว (แต่จำไว้ในเครื่องไม่ได้ ไฟล์ใหญ่เกิน)');draw();return true}catch(e){toast('เปิดโลโก้ไม่ได้',1);return false}}
@@ -2045,19 +2496,19 @@ VIEWS.strip=(()=>{
     return {items,total:topKids(body).length}}
   const govSect=el=>{for(let n=el.nextSibling;n;n=n.nextSibling){if(n.nodeType!==1||n.namespaceURI!==NS.w)continue;if(n.localName==='sectPr')return n;if(n.localName==='p'){const pp=xkid(n,NS.w,'pPr'),s=pp&&xkid(pp,NS.w,'sectPr');if(s)return s}}return null};
   async function insertInto(pkg,afterIdx,gsel,progress){
-    const out=new Map(pkg),mp=mainPart(out),dir=dirOf(mp),doc=xparse(out.get(mp)),body=xkid(doc.documentElement,NS.w,'body'),rels=xparse(out.get(relsPath(mp))||`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS.rel}"/>`),ct=xparse(out.get('[Content_Types].xml'));
+    const out=new Map(pkg),mp=mainPart(out),dir=dirOf(mp),doc=xparse(out.get(mp)),body=xkid(doc.documentElement,NS.w,'body'),rels=xparse(out.get(relsPath(mp))),ct=xparse(out.get('[Content_Types].xml'));
     const kids=topKids(body),target=kids[afterIdx<0?kids.length-1:afterIdx];if(!target)throw Error('ไม่พบตำแหน่งที่จะแทรก');
     const ensureCt=(ext,type)=>{if(!xall(ct.documentElement,NS.ct,'Default').some(e=>e.getAttribute('Extension').toLowerCase()===ext)){const e=ct.createElementNS(NS.ct,'Default');e.setAttribute('Extension',ext);e.setAttribute('ContentType',type);ct.documentElement.insertBefore(e,ct.documentElement.firstChild)}};
-    const addOverride=(part,type)=>{if(xall(ct.documentElement,NS.ct,'Override').some(e=>e.getAttribute('PartName')==='/'+part))return;const e=ct.createElementNS(NS.ct,'Override');e.setAttribute('PartName','/'+part);e.setAttribute('ContentType',type);ct.documentElement.appendChild(e)};
-    const usedRids=new Set([...rels.documentElement.children].map(e=>e.getAttribute('Id'))),nextRid=pre=>{let i=1;while(usedRids.has(pre+i))i++;usedRids.add(pre+i);return pre+i},addRel=(id,type,tg)=>{usedRids.add(id);const e=rels.createElementNS(NS.rel,'Relationship');e.setAttribute('Id',id);e.setAttribute('Type',type);e.setAttribute('Target',tg);rels.documentElement.appendChild(e)};
+    const addOverride=(part,type)=>{const e=ct.createElementNS(NS.ct,'Override');e.setAttribute('PartName','/'+part);e.setAttribute('ContentType',type);ct.documentElement.appendChild(e)};
+    const addRel=(id,type,tg)=>{const e=rels.createElementNS(NS.rel,'Relationship');e.setAttribute('Id',id);e.setAttribute('Type',type);e.setAttribute('Target',tg);rels.documentElement.appendChild(e)};
     ensureCt('jpg','image/jpeg');ensureCt('jpeg','image/jpeg');ensureCt('png','image/png');let n=0;
-    const addMedia=(bytes,ext)=>{do{n++}while(out.has(dir+`media/rp_${n}.${ext}`)||usedRids.has('rIdRP'+n));const nm=`media/rp_${n}.${ext}`;out.set(dir+nm,bytes);const id='rIdRP'+n;addRel(id,T_IMG,nm);return id};
+    const addMedia=(bytes,ext)=>{const nm=`media/rp_${++n}.${ext}`;out.set(dir+nm,bytes);const id='rIdRP'+n;addRel(id,T_IMG,nm);return id};
     // หัว/ท้ายกระดาษเปล่า ให้หน้ารูปไม่รับหัวกระดาษของรายงาน (กันแถวรูปเลื่อนตกหน้า)
-    const hdrPart=dir+'rp_hdr_blank.xml',ftrPart=dir+'rp_ftr_blank.xml';if(!out.has(hdrPart))out.set(hdrPart,te.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS_DOC2}><w:p><w:pPr>${SEC_TINY}</w:pPr></w:p></w:hdr>`));
-    if(!out.has(ftrPart))out.set(ftrPart,te.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS_DOC2}><w:p><w:pPr>${SEC_TINY}</w:pPr></w:p></w:ftr>`));
-    const hdrId=[...rels.documentElement.children].find(e=>e.getAttribute('Type')===T_HDR&&e.getAttribute('Target')==='rp_hdr_blank.xml')?.getAttribute('Id')||(()=>{const id=nextRid('rIdRPH');addRel(id,T_HDR,'rp_hdr_blank.xml');return id})(),ftrId=[...rels.documentElement.children].find(e=>e.getAttribute('Type')===T_FTR&&e.getAttribute('Target')==='rp_ftr_blank.xml')?.getAttribute('Id')||(()=>{const id=nextRid('rIdRPF');addRel(id,T_FTR,'rp_ftr_blank.xml');return id})();
-    addOverride(hdrPart,'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml');addOverride(ftrPart,'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml');
-    const refs=['default','even'].map(t=>`<w:headerReference w:type="${t}" r:id="${hdrId}"/>`).join('')+['default','even'].map(t=>`<w:footerReference w:type="${t}" r:id="${ftrId}"/>`).join('');
+    out.set(dir+'rp_hdr_blank.xml',te.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS_DOC2}><w:p><w:pPr>${SEC_TINY}</w:pPr></w:p></w:hdr>`));
+    out.set(dir+'rp_ftr_blank.xml',te.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS_DOC2}><w:p><w:pPr>${SEC_TINY}</w:pPr></w:p></w:ftr>`));
+    addRel('rIdRPH',T_HDR,'rp_hdr_blank.xml');addRel('rIdRPF',T_FTR,'rp_ftr_blank.xml');
+    addOverride(dir+'rp_hdr_blank.xml','application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml');addOverride(dir+'rp_ftr_blank.xml','application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml');
+    const refs=['default','even'].map(t=>`<w:headerReference w:type="${t}" r:id="rIdRPH"/>`).join('')+['default','even'].map(t=>`<w:footerReference w:type="${t}" r:id="rIdRPF"/>`).join('');
     const frag=xml=>[...xparse(`<w:root ${NS_DOC2}>${xml}</w:root>`).documentElement.childNodes].map(nd=>doc.importNode(nd,true));
     let id=Math.max(0,...xall(body,NS.wp,'docPr').map(d=>+d.getAttribute('id')||0))+1,xml='';
     for(let k=0;k<gsel.length;k++){progress?.(`กำลังใส่รูปเครื่อง ${k+1}/${gsel.length}: ${gsel[k].name}`);await tick();const T=await tableXml(gsel[k],addMedia,id);id=T.next;if(k>0)xml+=`<w:p><w:pPr><w:pageBreakBefore/>${SEC_TINY}</w:pPr></w:p>`;xml+=T.xml}
@@ -2093,7 +2544,7 @@ VIEWS.strip=(()=>{
         foot(el('button',{onclick:()=>{scr=1;s1()}},'← ย้อนกลับ'),el('button',{class:'pri',disabled:pick===null,onclick:go},'แทรกรูปและบันทึก')))}
     async function go(){try{const sel=[...chosen].sort((a,b)=>a-b).map(i=>gs[i]);const blob=await busy('กำลังแทรกรูปลงไฟล์ Word…',set=>insertInto(pkg,pick,sel,set)),name=fname.replace(/\.docx$/i,'')+' (ใส่รูป).docx';
       let done=false;if(window.showSaveFilePicker){try{const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Word',accept:{'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx']}}]}),w=await h.createWritable();await w.write(blob);await w.close();done=true;toast(`บันทึกแล้ว: ${h.name}`)}catch(e){if(e.name==='AbortError')return}}
-      if(!done){download(name,blob);toast(`ได้ไฟล์ ${name} ในโฟลเดอร์ Downloads · ไฟล์เดิมไม่ถูกแก้ · เปิดตรวจใน Word`)}savedClean=true;close()}catch(e){console.error(e);toast('แทรกรูปไม่สำเร็จ: '+(e.message||e),1)}}
+      if(!done){download(name,blob);toast(`ได้ไฟล์ ${name} ในโฟลเดอร์ Downloads · ไฟล์เดิมไม่ถูกแก้ · เปิดตรวจใน Word`)}close()}catch(e){console.error(e);toast('แทรกรูปไม่สำเร็จ: '+(e.message||e),1)}}
     if(pkg&&gs.length===1){scr=2;s2()}else s1();
   }
   function saveCuts(){const data={type:'strip-cuts',list:machineList(),cuts:[...cuts],excluded:[...excluded],names,titles,hdrMode,lay,fmt,template,adj,order:all.map(key),folders:[...hidden]};download('การแบ่งเครื่อง.json',new Blob([JSON.stringify(data)],{type:'application/json'}))}
@@ -2101,8 +2552,8 @@ VIEWS.strip=(()=>{
   function setFiles(files){return load(files)}
   const _dbg={load:setFiles,state:()=>({all:all.length,photos:photos.length,files:photos.map(p=>({key:p.key,folder:p.folder,name:p.f.name,lastModified:p.f.lastModified})),groups:groups().map(g=>({start:g.start,name:g.name,model:g.model,n:g.use.length,pages:g.pages})),hidden:[...hidden]}),setMachines,setTemplate:v=>{template=v;draw()},toggleCut:i=>{if(photos[i])toggleCut(photos[i])},toggleExclude:i=>{if(photos[i]){saveState();excluded.has(key(photos[i]))?excluded.delete(key(photos[i])):excluded.add(key(photos[i]));draw()}},setHidden:a=>{hidden=new Set(a);applyFilter()},setAdj:(i,a)=>{if(photos[i]){adj[key(photos[i])]=a;draw()}},adjState:()=>adj,setLogoBlob:async blob=>{const f=new File([blob],'logo.png',{type:'image/png'});const b=await createImageBitmap(f);logo={file:f,width:b.width,height:b.height,bytes:new Uint8Array(await f.arrayBuffer()),ext:'png'};b.close?.()},buildAll,docxOf,draw,leave,go,insertInto:(pkg,idx,gi)=>{const gs=groups().filter(g=>g.use.length);return insertInto(pkg,idx,(gi||gs.map((_,i)=>i)).map(i=>gs[i]),()=>{})},bodyItems,setHdr:v=>{hdrMode=v;draw()},titlesState:()=>titles,order:()=>all.map(p=>p.key),moveInGroup,moveToGroup,exportReports};
   Object.assign(_dbg,{easyLoad:async(files,name)=>{jobDir=null;jobName=cleanJob(name);await load(files);easyTitle=jobName;step=1;sel=null;draw()},easyMove,easyState:()=>({easy,step,title:easyTitle,job:jobName,sel}),setEasyTitle:v=>{easyTitle=v},easyDocx:()=>docxOf(groups()[0]),appendEasyBlob:pkg=>insertInto(pkg,-1,[groups()[0]],()=>{})});
-  const easyView={title:'ทำรายงานรูป (แบบง่าย)',enter:app=>enter(app,true),leave,dirty:()=>photos.length>0&&!savedClean,_dbg};
-  return {title:'แถบรูปแบ่งเครื่อง',enter:app=>enter(app,false),leave,dirty:()=>photos.length>0&&!savedClean,_dbg,easyView};
+  const easyView={title:'ทำรายงานรูป (แบบง่าย)',enter:app=>enter(app,true),leave,dirty:()=>false,_dbg};
+  return {title:'แถบรูปแบ่งเครื่อง',enter:app=>enter(app,false),leave,dirty:()=>false,_dbg,easyView};
 })();
 VIEWS.easy=VIEWS.strip.easyView;
 
