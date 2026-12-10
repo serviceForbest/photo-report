@@ -1046,6 +1046,21 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
       size:out[0].size,lastBase:out.at(-1).base,headX1:hq.x1,headX0:hq.x0};
   }
 
+  // ค่าที่จำไว้จากรุ่นก่อน 10 ธ.ค. 69: ชื่อส่วนจาก PDF แบบ Print to PDF ถูกจำเป็นตัวเพี้ยน (เช่น d:ถังนํêาร้อนŝ,řřřl)
+  // → เทียบแบบหยาบ (วรรณยุกต์เพี้ยน→วรรณยุกต์ · เลขเทียบเป็นคู่ เพราะตัวพิมพ์เล็กทำให้ 0/1 ปนกัน) แล้วเปลี่ยนชื่อกุญแจเป็นชื่อใหม่
+  const GARB=/[À-ɏ]/;
+  const canonKey=k=>k.replace(/[ÉÊËÌÍéêëìí]/g,c=>String.fromCharCode(0x0E48+((c.charCodeAt(0)-0xC9)%0x20))).replace(/ํ([่-๋]?)า/g,'$1ำ')
+    .replace(/[Ř-š0-9]/g,c=>'#'+((/\d/.test(c)?+c:c.charCodeAt(0)-0x158)>>1));
+  function migrateKeys(T,secs){const cur=new Map(secs.filter(s=>s.key&&!GARB.test(s.key)).map(s=>[canonKey(s.key),s.key]));const ren={};
+    for(const k of new Set([...(T.order||[]),...(T.keys||[]),...Object.keys(T.sec||{}),...Object.keys(T.learn||{})]))if(GARB.test(k)){const n=cur.get(canonKey(k));if(n&&n!==k)ren[k]=n}
+    // แถวสารบัญที่จำไว้ (links/rename ใช้ข้อความแถวเป็นกุญแจ)
+    let moved=0;const tc=new Map((M&&M.toc?M.toc.rows:[]).map(x=>nrm(x.text)).filter(k=>!GARB.test(k)).map(k=>[canonKey(k),k]));
+    for(const o of ['links','rename'])if(T[o])for(const k of Object.keys(T[o]))if(GARB.test(k)){const n=tc.get(canonKey(k));if(n&&!(n in T[o])){T[o][n]=T[o][k];delete T[o][k];moved++}}
+    if(!Object.keys(ren).length){if(moved)saveTpl();return}const r=k=>ren[k]||k;
+    T.order=(T.order||[]).map(r);T.keys=(T.keys||[]).map(r);
+    for(const o of ['sec','learn'])if(T[o])for(const k of Object.keys(T[o]))if(ren[k]){T[o][ren[k]]=T[o][k];delete T[o][k]}
+    for(const k in T.links||{})T.links[k]=T.links[k].replace(/^s:(.*)$/,(m,x)=>'s:'+r(x));saveTpl()}
+
   /* ---------- ตั้งงานจากเล่มหลัก ---------- */
   // เล่มหลักได้ทั้ง PDF ไฟล์เดียว หรือหลายไฟล์ (ปก / สารบัญ / สรุป / หน้าคั่น เซฟแยกกัน) → เรียงแล้วต่อเป็นไฟล์เดียว
   async function setMain(f,keep){
@@ -1073,6 +1088,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     const all=TPL();let best=null,bs=0;for(const [n,t] of Object.entries(all)){const s=secs.filter(x=>t.keys&&t.keys.includes(x.key)).length+(M.toc?M.toc.rows.filter(r=>t.links&&t.links[nrm(r.text)]).length:0);if(s>bs){bs=s;best=n}}
     if(best){tname=best;T=all[best]}else{tname=fixThai((P[0].lines.slice(-6).find(l=>l.size>=20)||{}).text||'')||safeName(f.name);T={num:{...NUM0},learn:{},links:{},keys:[],extra:[],order:[],sec:{}}}
     T.num=Object.assign({...NUM0},T.num||{});
+    migrateKeys(T,secs);
     for(const x of T.extra||[])if(!secs.some(s=>s.key===x.key))secs.splice(secs.length-1,0,{id:sid++,key:x.key,title:x.title,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true});
     for(const s of secs){const o=(T.sec||{})[s.key];if(o){if('num' in o)s.num=o.num;if(o.toc)s.toc=o.toc;if(o.split&&s.wordAll&&s.wordAll.length>o.split)splitTail(s,o.split)}}
     if(T.order&&T.order.length){const pos=k=>{const i=T.order.indexOf(k);return i<0?1e3:i};const idx=new Map(secs.map((s,i)=>[s,i]));secs.sort((a,b)=>(pos(a.key)-pos(b.key))||(idx.get(a)-idx.get(b)))}
