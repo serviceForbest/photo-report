@@ -2589,7 +2589,7 @@ VIEWS.photo=(()=>{
   const NS_DOC='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
   // ย่อรูปตามขนาดที่วางจริงในหน้า Word (เดิมใส่รูปเต็มขนาดทุกรูป: 277 รูป = 107 MB) · เก็บทั้งรูปไว้ ยังเลื่อนส่วนที่ตัดใน Word ได้
   async function wordImg(p,cr){
-    const dpi={small:150,std:200,high:300}[quality]||200,k=Math.max(cr.dw/25.4*dpi/cr.sw,cr.dh/25.4*dpi/cr.sh),raw=async()=>new Uint8Array(await p.blob.arrayBuffer());
+    const dpi={small:200,std:300,high:400}[quality]||300,k=Math.max(cr.dw/25.4*dpi/cr.sw,cr.dh/25.4*dpi/cr.sh),raw=async()=>new Uint8Array(await p.blob.arrayBuffer());
     if(k>=0.95)return raw();
     try{const b=await decode(p.blob),c=el('canvas');c.width=Math.max(1,Math.round(p.w*k));c.height=Math.max(1,Math.round(p.h*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);b.close&&b.close();
       const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));c.width=c.height=0;return o&&o.size<p.blob.size?new Uint8Array(await o.arrayBuffer()):raw()}catch(e){console.warn('ย่อรูปไม่ได้ ใช้รูปเดิม',e);return raw()}}
