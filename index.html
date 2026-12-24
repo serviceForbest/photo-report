@@ -2083,11 +2083,12 @@ VIEWS.photo=(()=>{
   const FB='ฟอร์เบส 12 รูป',BUILTIN={[FB]:Object.assign(clone(DEF),{name:FB,title:'การตรวจเช็ค เครื่อง',sub:'',logo:LOGO_HEAD,logoH:14.3,logoMax:72,tPt:28,hdrAll:false,logoAll:true,page:{land:false,w:215.9,h:279.4,mt:8,mb:10,ml:7,mr:7},cap:false,num:false,frame:false,
     lay:{cols:4,rows:3,k:100,ratio:'3:4',pos:'top',hgap:5,rgap:10,cgap:1.5}})};
   let S=Object.assign(clone(DEF),ls.get('photoCurrent',{}));
-  let groups=[],active=0,step=0,zoom=ls.get('photoZoom',0.75),pid=1,quality=ls.get('photoQuality','std');
+  let groups=[],active=0,step=0,zoom=ls.get('photoZoom',0.75),pid=1,quality='std';   // ความชัดของรูป: จำเฉพาะงานนี้ งานใหม่กลับเป็น std เสมอ
+  const setQ=v=>{quality=v;changed()};
   let main,side,papers;
   // โหมดง่าย (ค่าเริ่มต้น): หน้าเริ่มงาน (ลูกค้า + เลือกโฟลเดอร์) → หน้ากระดาษ + แถบขวาสั้น · "ตั้งค่าขั้นสูง" = หน้าจอเดิมทั้งหมด
   let simple=ls.get('photoSimple',true),moveSel=null,trash=[],folderDir=null,detOpen=false;
-  const setSimple=v=>{simple=v;ls.set('photoSimple',v);moveSel=null;show(v?1:(total()?1:0))};
+  const setSimple=v=>{simple=v;if(v&&quality==='small')quality='std';ls.set('photoSimple',v);moveSel=null;show(v?1:(total()?1:0))};
   const STEPS=['หัวเรื่อง','ใส่รูป','จัดหน้า','เสร็จ'];
   const PT=0.3528,LH=1.35,LGAP=4,TGAP=2.5,SAFE=2;
   // ชื่อโฟลเดอร์ย่อย (เครื่อง/จุด) ต่อท้ายหัวเรื่อง: g.unit = ชื่อที่ต่อท้ายอยู่ · g.folder = ชื่อโฟลเดอร์เดิม
@@ -2340,6 +2341,7 @@ VIEWS.photo=(()=>{
         el('label',{class:'ck',style:'margin-top:6px'},el('input',{type:'checkbox',checked:!!S.frame,onchange:e=>{S.frame=e.target.checked;saveCur();drawPapers()}}),'มีกรอบรูป'),
         el('button',{class:'sm',style:'margin-top:8px',onclick:()=>{const d=clone(LAY),keep={cols:L.cols,rows:L.rows};groups.forEach(g=>g.lay=Object.assign(clone(d),keep));S.lay=Object.assign(clone(d),keep);S.fit=DEF.fit;S.frame=DEF.frame;saveCur();draw()}},'กลับเป็นค่าเริ่มต้น')),
       el('div',{class:'grow'}),
+      el('h3',{},'ความชัดของรูป'),chips([['std','ปกติ'],['high','ชัดพิเศษ']],v=>quality===v,v=>{setQ(v);const y=side.scrollTop;sideSimple();side.scrollTop=y}),el('p',{class:'note',style:'margin:2px 0 8px'},quality==='high'?'ไว้ซูมดูฉลากหรือค่ามิเตอร์ · ไฟล์ใหญ่ขึ้น':'พิมพ์และส่งลูกค้าทั่วไป'),
       el('div',{class:'pz-save'},el('button',{class:'pri big',onclick:async()=>{if(await guardEmpty())saveDocx()}},'💾 บันทึก Word'),el('button',{class:'big',onclick:async()=>{if(await guardEmpty())intoDocx()}},'📄 ใส่ลง Word ที่มีอยู่'),el('button',{onclick:async()=>{if(await guardEmpty())savePdf()}},'บันทึกเป็น PDF')),
       el('div',{style:'display:flex;gap:6px;margin-top:12px;justify-content:space-between'},
         el('button',{class:'sm',onclick:async()=>{if(await confirmBox('เริ่มงานใหม่','ล้างรูปในหน้านี้ แล้วเลือกโฟลเดอร์ใหม่? (รูปต้นฉบับไม่ถูกลบ)','เริ่มใหม่')){reset();trash=[];await db.del('job:photo');draw()}}},'🗂 เริ่มงานใหม่'),
@@ -2426,9 +2428,9 @@ VIEWS.photo=(()=>{
   }
   function side3(){
     const np=allPages().length,est={small:.18,std:.28,high:.47}[quality]*np*Math.min(1,0.4+total()/np/9*0.6);
-    const q=(v,t,d)=>el('label',{class:'ck'},el('input',{type:'radio',name:'q',checked:quality===v,onchange:()=>{quality=v;ls.set('photoQuality',v);drawSide()}}),el('span',{},t,el('br'),el('span',{class:'note'},d)));
+    const q=(v,t,d)=>el('label',{class:'ck'},el('input',{type:'radio',name:'q',checked:quality===v,onchange:()=>{setQ(v);drawSide()}}),el('span',{},t,el('br'),el('span',{class:'note'},d)));
     side.append(el('h2',{},'4 เสร็จ'),el('p',{class:'note'},`${groups.length} กลุ่ม · ${total()} รูป · ${np} หน้า`),
-      el('section',{},el('b',{},'คุณภาพ PDF'),q('small','ไฟล์เล็ก','120 dpi · ส่งไลน์ ดูบนจอ'),q('std','มาตรฐาน','150 dpi · ส่งลูกค้า'),q('high','คมชัด','200 dpi · สั่งพิมพ์'),el('p',{class:'note'},`ขนาดโดยประมาณ ${est.toFixed(1)} MB`)),
+      el('section',{},el('b',{},'ความชัดของรูป (Word และ PDF)'),q('small','ไฟล์เล็ก','ส่งไลน์ ดูบนจอ'),q('std','ปกติ','พิมพ์และส่งลูกค้าทั่วไป'),q('high','ชัดพิเศษ','ต้องซูมดูฉลากหรือค่ามิเตอร์ · ไฟล์ใหญ่ขึ้น'),el('p',{class:'note'},`PDF โดยประมาณ ${est.toFixed(1)} MB`)),
       el('button',{class:'pri big',style:'margin-top:10px',onclick:toBook},'📚 ส่งเข้าเล่มรายงาน'),
       el('button',{class:'big',style:'margin-top:8px',onclick:()=>savePdf()},'⬇ บันทึกเป็น PDF'),
       el('button',{class:'big',style:'margin-top:8px',onclick:saveDocx},'📄 บันทึกเป็น Word (.docx)'),
@@ -2731,9 +2733,9 @@ VIEWS.photo=(()=>{
   }
 
   /* ---------- บันทึก / เปิดงาน ---------- */
-  async function snapshot(){if(!total())return null;return {at:Date.now(),summary:{name:fileT('หน้ารูปภาพ'),detail:`${total()} รูป · ${groups.length} กลุ่ม`},S,groups:groups.map(g=>({title:g.title,unit:g.unit,folder:g.folder,sub:g.sub,lay:g.lay,photos:g.photos.map(p=>({blob:p.blob,w:p.w,h:p.h,cap:p.cap,name:p.name,t:p.t,fx:p.fx,fy:p.fy}))})),step}}
-  function reset(){groups.forEach(g=>g.photos.forEach(p=>URL.revokeObjectURL(p.url)));groups=[newGroup()];active=0;step=0;sameHdr=null}
-  async function resume(j){reset();S=Object.assign(clone(DEF),j.S);loadLogoAR();groups=j.groups.map(g=>({title:g.title,unit:g.unit,folder:g.folder,sub:g.sub,lay:Object.assign(clone(LAY),g.lay),photos:g.photos.map(p=>Object.assign(mk(p.blob,p.w,p.h,p.cap,p.name),{t:p.t,fx:p.fx??.5,fy:p.fy??.5}))}));if(!groups.length)groups=[newGroup()];show(j.step||1)}
+  async function snapshot(){if(!total())return null;return {at:Date.now(),summary:{name:fileT('หน้ารูปภาพ'),detail:`${total()} รูป · ${groups.length} กลุ่ม`},S,quality,groups:groups.map(g=>({title:g.title,unit:g.unit,folder:g.folder,sub:g.sub,lay:g.lay,photos:g.photos.map(p=>({blob:p.blob,w:p.w,h:p.h,cap:p.cap,name:p.name,t:p.t,fx:p.fx,fy:p.fy}))})),step}}
+  function reset(){groups.forEach(g=>g.photos.forEach(p=>URL.revokeObjectURL(p.url)));groups=[newGroup()];active=0;step=0;sameHdr=null;quality='std'}
+  async function resume(j){reset();quality=['small','std','high'].includes(j.quality)?j.quality:'std';if(simple&&quality==='small')quality='std';S=Object.assign(clone(DEF),j.S);loadLogoAR();groups=j.groups.map(g=>({title:g.title,unit:g.unit,folder:g.folder,sub:g.sub,lay:Object.assign(clone(LAY),g.lay),photos:g.photos.map(p=>Object.assign(mk(p.blob,p.w,p.h,p.cap,p.name),{t:p.t,fx:p.fx??.5,fy:p.fy??.5}))}));if(!groups.length)groups=[newGroup()];show(j.step||1)}
   async function saveWork(){await busy('กำลังบันทึกงาน…',async()=>{const j=await snapshot();if(!j){toast('ยังไม่มีรูป',1);return}
     const o={type:'report-suite-work',v:1,kind:'photo',...j,groups:await Promise.all(j.groups.map(async g=>({...g,photos:await Promise.all(g.photos.map(async p=>({...p,blob:await b2d(p.blob)})))})))};
     download(`งานรูป_${safeName(fileT())}_${today()}${WORK_EXT}`,new Blob([JSON.stringify(o)],{type:'application/json'}))})}
