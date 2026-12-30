@@ -199,7 +199,7 @@ label.ck input{margin-top:4px}
 .kgen{display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;font-weight:700;padding:3px;cursor:default}
 .kfiles{flex:1;min-width:220px;min-height:46px;border:2px dashed var(--line);border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:4px}.kfiles.kover,.ktray.kover{border-color:var(--accent);background:var(--accent2)}
 .kfile{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:6px;padding:3px 6px;cursor:grab;font-size:13.5px}.kfile .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kfile .dot{width:9px;height:9px;border-radius:50%;flex:none}
-.kfile button{padding:0 6px;min-height:22px}.ktray{border-style:dashed}
+@keyframes kmv{from{background:#ffe9a8}}.kmoved{animation:kmv 1.4s ease-out}.kdup{color:#c92a2a;font-weight:700;white-space:nowrap}.kfile .kno{min-width:16px;text-align:right}.kfile .kpick{color:var(--accent);font-weight:700}.kfile .kpg{white-space:nowrap}.kfile .note{white-space:nowrap}.kfile.kins-a{box-shadow:0 -3px 0 var(--accent)}.kfile.kins-b{box-shadow:0 3px 0 var(--accent)}.kadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dlg.pdlg{max-width:1100px;display:flex;flex-direction:column;overflow:hidden}.pdlg .acts,.pdlg h2{flex:none}.pbody{flex:1;min-height:0;overflow:auto}.phead{display:flex;gap:12px;align-items:center;margin-bottom:8px;position:sticky;top:0;background:#fff;padding:4px 0;z-index:1}.psum.bad{color:#c92a2a}.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}.ptile{border:2px solid var(--accent);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:5px;cursor:grab;background:#fff}.ptile.off{border-color:var(--line)}.ptile.off .pimg{opacity:.3}.ptile.pover{background:var(--accent2)}.ptop{display:flex;justify-content:space-between;align-items:baseline}.pimg{height:240px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--bg)}.pimg canvas{max-width:100%;max-height:100%;box-shadow:0 1px 3px rgba(0,0,0,.25)}.pbtn{display:flex;gap:4px;justify-content:center}.kfile button{padding:0 6px;min-height:22px}.ktray{border-style:dashed}
 .krow{display:flex;gap:5px;align-items:flex-start;margin-bottom:6px}.krow.off{opacity:.5}.krow input[type=text]{width:100%;font-size:13px}.krow select{width:100%;font-size:12px;margin-top:2px}.krow .kpg{min-width:34px;text-align:right;padding-top:4px}
 </style>
 </head>
@@ -1201,16 +1201,17 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     catch(e){toast('เปิดไฟล์ไม่ได้: '+(e.message||e),1);return}
     f=fs[0];if(!M)await keepOldJob('kit');
     const prevFiles=[...secs.flatMap(s=>s.files),...tray];if(M)dropPjs(M.item);
+    const had=M?{tname,at:new Map(secs.flatMap(s=>s.files.map(x=>[x,s.key]))),gens:secs.map((s,i)=>s.gen?{key:s.key,title:s.title,toc:s.toc,after:i?secs[i-1].key:null}:null).filter(Boolean),order:secs.map(s=>s.key),moved:!!(T&&T.keepOrder),flag:new Map(secs.map(s=>[s.key,{on:s.on,num:s.num}]))}:null;
     const a=await busy('กำลังอ่านเล่มหลัก…',set=>analyse(it,set));
     M={item:it,...a,toc:a.tocIdx>=0?parseToc(a.pages[a.tocIdx]):null};tocCont();
     outName=safeName(it.parts.length>1?(it.parts.find(x=>!/สารบัญ|ปก|หน้าคั่น/.test(x.name))||it.parts[0]).name:f.name);
-    await setup(f,undefined,null,prevFiles);
+    await setup(f,undefined,null,prevFiles,had);
     // ชื่อไฟล์กลาง ๆ (เนื้อหา.pdf, Document1) บอกไม่ได้ว่าเล่มไหน → ตั้งจากหน้าปก
     if(/^(เนื้อหา|ไม่รันเลข|มีเลข|หน้าคั่น|ปก|สารบัญ|รวม|scan|document|untitled|\d+$)/i.test(outName)){const n=coverName();if(n){outName=n;draw()}}}
   function coverName(){if(!M||M.tocIdx===0)return '';const t=M.pages[0].lines.map(l=>fixThai(l.text)).join(' '),y=(t.match(/ปี\s*(?:งบประมาณ\s*)?(25\d\d)/)||t.match(/(25\d\d)/)||[])[1],r=t.match(/ครั้งที่\s*(\d+)(?:\s*[\/\-]\s*(\d+))?/);
     return y||r?safeName(['รายงานสรุป PM',y,r&&'ครั้งที่ '+r[1]+(r[2]?'-'+r[2]:''),custName('')].filter(Boolean).join(' ')):''}
   // แยกส่วน + เลือกแบบเล่ม · at = ตำแหน่งไฟล์เดิม (ตอนเปลี่ยนลูกค้าโดยไม่เปลี่ยนเล่มหลัก)
-  async function setup(f,useTpl,at,prevFiles=[...secs.flatMap(s=>s.files),...tray]){
+  async function setup(f,useTpl,at,prevFiles=[...secs.flatMap(s=>s.files),...tray],had){
     secs=[];   // sid ไม่เริ่มใหม่: ไฟล์ที่วางไว้แล้วยังใช้เลขเดิมอยู่ ห้ามซ้ำ
     for(const [k,u] of thumbs)if(k[0]==='k'){URL.revokeObjectURL(u);thumbs.delete(k)}
     const P=M.pages,divs=P.map((r,i)=>r.kind==='div'?i:-1).filter(i=>i>=0);
@@ -1221,6 +1222,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     secs.push({id:sid++,key:'tail',title:'ท้ายเล่ม (ไม่มีหน้าคั่น)',div:null,tail:true,word:[],blank:[],useWord:false,files:[],num:true,on:true});
     // แบบเล่มของลูกค้าไหน: ใช้เองเฉพาะเมื่อหน้าปกตรงกัน (ไม่นับครั้งที่/วันที่) นอกนั้นถาม · ห้ามเดาจากชื่อส่วน เพราะทุกลูกค้ามี "ใบแจ้งซ่อม" เหมือนกัน
     const all=TPL(),pickN=useTpl!==undefined?useTpl:await whichTpl(all,safeName(f.name));
+    const keep=had&&had.tname===pickN.name;if(keep)at=had.at;
     tname=pickN.name;T=pickN.old&&all[tname]||{num:{...NUM0},learn:{},links:{},keys:[],extra:[],order:[],sec:{}};
     T.num=Object.assign({...NUM0},T.num||{});
     migrateKeys(T,secs);
@@ -1230,6 +1232,10 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     buildRows();
     const wo=wordOrder(),po=prevOrder(wo);altOrder=po.join('|')===wo.join('|')?null:{word:wo,prev:po};
     sortSecs(altOrder&&T.keepOrder?po:wo);
+    if(keep)for(const g of had.gens){if(secs.some(s=>s.key===g.key))continue;const k=secs.findIndex(s=>s.key===g.after);
+      secs.splice(k>=0&&!secs[k].tail?k+1:secs.length-1,0,{id:sid++,key:g.key,title:g.title,toc:g.toc,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true});
+      if(M.toc&&!rows.some(r=>r.link==='s:'+g.key))rows.push({id:Math.max(0,...rows.map(r=>r.id))+1,text:g.toc||g.title,bullet:false,x:M.toc.x0,link:'s:'+g.key,auto:true})}
+    if(keep){for(const s of secs)Object.assign(s,had.flag.get(s.key));if(had.moved){const h=new Set(secs.map(s=>s.key));sortSecs(mergeOrder(had.order.filter(k=>h.has(k)),secs.map(s=>s.key)));T.keepOrder=true;altOrder=null}}
     tray=[];
     if(at){const left=[];for(const it of prevFiles){const s=secs.find(s=>s.key===at.get(it));if(s)s.files.push(it);else left.push(it)}for(const s of secs)if(s.files.length&&s.word.length)s.useWord=keepWord(s);if(left.length)place(left)}
     else if(prevFiles.length)place(prevFiles);
@@ -1340,7 +1346,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     if(!M){const big=fs.filter(isPdf);toast('ใส่ PDF เล่มหลัก (เซฟจาก Word) ก่อน',1);return}
     const bad=[],its=[];await busy('กำลังอ่านไฟล์…',async set=>{for(const f of fs){set('กำลังอ่าน '+f.name);try{its.push(await readItem(f))}catch(e){bad.push(f.name+': '+(e.message||'เปิดไม่ได้'))}}});
     place(its);draw();
-    const msg=[bad.length?'เปิดไม่ได้: '+bad.join(' · '):'',skip].filter(Boolean).join(' · ');if(msg)toast(msg,1);
+    const dd=[...dups().keys()].filter(x=>its.includes(x)).map(x=>x.name),msg=[dd.length?'⚠ ใส่ไฟล์ซ้ำ: '+dd.join(' · '):'',bad.length?'เปิดไม่ได้: '+bad.join(' · '):'',skip].filter(Boolean).join(' · ');if(msg)toast(msg,1);
   }
   function place(its){
     const allT=[...secs.flatMap(s=>s.files),...tray,...its],freq=new Map();allT.forEach(i=>i.toks.forEach(t=>freq.set(t,(freq.get(t)||0)+1)));
@@ -1378,7 +1384,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     for(const s of secs){if(!s.on)continue;const mine=[];
       if(s.div!=null)mine.push({main:s.div});else if(s.gen)mine.push({gen:s});
       if(s.useWord)s.word.forEach(i=>mine.push({main:i}));
-      for(const it of s.files)for(let p=0;p<it.n;p++)mine.push({item:it,p});
+      for(const it of s.files)for(const p of pgs(it))mine.push({item:it,p});
       if(s.tail&&!s.files.length&&!(s.useWord&&s.word.length))continue;if(!s.div&&!s.gen&&!mine.length)continue;
       mine.forEach(x=>{x.num=s.num;x.sec=s;seq.push(x)})}
     let c=0,started=false;const startIdx=seq.findIndex(x=>x.front?x.main>=startAt:true);
@@ -1514,7 +1520,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
         if(!(a>=1&&(b||a)<=last))errs.push(`สารบัญ “${r.text.slice(0,40)}” เลข ${r.num} เกินจำนวนหน้า (${last})`);
         else if(a<prev)errs.push(`สารบัญ “${r.text.slice(0,40)}” เลข ${r.num} อยู่ก่อนแถวข้างบน`);prev=Math.max(prev,a)}
       if(!M.toc)errs.push(M.tocIdx<0?'เล่มหลักไม่มีหน้าสารบัญ ระบบจึงไม่ได้ทำสารบัญ':'อ่านแถวในหน้าสารบัญไม่ได้ เลขในสารบัญไม่ได้แก้');
-      errs.push(...tocIssues(seq),...lostIssues());
+      errs.push(...dupTxt(),...tocIssues(seq),...lostIssues());
       if(tray.length)errs.push(`มี ${tray.length} ไฟล์ยังไม่ได้วาง จะไม่อยู่ในเล่ม: ${tray.map(t=>t.name).slice(0,4).join(', ')}${tray.length>4?' …':''}`);
     }finally{dropPjs(it);opened.forEach(dropPjs)}
     return errs}
@@ -1569,7 +1575,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     else if(!M.toc)w.push(['warn','อ่านแถวในหน้าสารบัญไม่ได้ (ต้องมีหัวคอลัมน์ “หน้า” ทางขวา)']);
     if(tray.length)w.push(['warn',`มีไฟล์ยังไม่ได้วาง ${tray.length} ไฟล์ (ไม่อยู่ในเล่ม)`]);
     for(const s of missing())w.push(['warn',`“${s.title}” ยังไม่มีไฟล์ — ชื่อเล่มจะลงท้าย _ไม่ครบ`]);
-    for(const t of [...tocIssues(plan()),...lostIssues()])w.push(['warn',t]);
+    for(const t of [...dupTxt(),...tocIssues(plan()),...lostIssues()])w.push(['warn',t]);
     return w}
 
   /* ---------- หน้าจอ ---------- */
@@ -1603,20 +1609,68 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
   async function addMainPart(){const fs=await pickFiles('.pdf,application/pdf',true);if(fs.length)setMain([...(M&&M.item.files||[]),...fs],true)}
   async function pickMain(){const fs=await pickFiles('.pdf,application/pdf',true);if(fs.length)setMain(fs)}
   async function pickMore(folder){const fs=folder?await pickFolder():await pickFiles('.pdf,application/pdf,image/*',true);if(fs.length)addFiles(fs.filter(f=>!/(^|\/)~\$/.test(f.webkitRelativePath||f.name)))}
-  let dragIt=null;
-  function chip(it,from){const c=el('div',{class:'kfile',draggable:true,title:'ลากไปวางที่ส่วนอื่นได้'},el('span',{class:'dot',style:`background:${it.color}`}),el('span',{class:'nm'},it.name),el('span',{class:'note'},it.kind==='pdf'?`${it.n} หน้า`:'รูป'),
+  let dragIt=null,dupNow=new Map(),moved=null;
+  // หน้าที่ใช้ของไฟล์ ตามลำดับ · it.ord = [[หน้า, ใช้ไหม], …] ไม่มี = ใช้ทุกหน้าตามเดิม
+  const pgs=it=>it.ord?it.ord.filter(x=>x[1]).map(x=>x[0]):[...Array(it.n).keys()];
+  const pgTxt=it=>{if(it.kind!=='pdf')return 'รูป';if(!it.ord)return it.n+' หน้า';const u=pgs(it);return (u.length<it.n?`ใช้ ${u.length} จาก ${it.n} หน้า`:it.n+' หน้า')+(u.some((p,i)=>i&&p<u[i-1])?' · สลับหน้าแล้ว':'')};
+  function chip(it,from,i,range){const sec=from!==tray,L=sec?from.files:tray,many=sec&&L.length>1,
+      mv=d=>{[L[i],L[i+d]]=[L[i+d],L[i]];moved=it;draw()};
+    const c=el('div',{class:'kfile'+(moved===it?' kmoved':''),draggable:true,title:many?'ลากขึ้นลงเพื่อเรียง หรือลากไปวางที่ส่วนอื่น':'ลากไปวางที่ส่วนอื่นได้'},
+      many?el('b',{class:'kno'},String(i+1)):null,
+      many?el('button',{class:'sm',title:'เลื่อนไฟล์นี้ขึ้น',disabled:!i,onclick:()=>mv(-1)},'▲'):null,
+      many?el('button',{class:'sm',title:'เลื่อนไฟล์นี้ลง',disabled:i===L.length-1,onclick:()=>mv(1)},'▼'):null,
+      el('span',{class:'dot',style:`background:${it.color}`}),el('span',{class:'nm',title:it.name},it.name),
+      el('span',{class:'note'+(it.ord?' kpick':'')},pgTxt(it)),dupNow.has(it)?el('span',{class:'kdup',title:'เนื้อไฟล์เหมือนกับ “'+dupNow.get(it).name+'” ที่ใส่ไว้แล้ว'},'⚠ ซ้ำ'):null,range?el('span',{class:'kpg',title:'เลขหน้าในเล่ม'},'→ '+range):null,
+      it.kind==='pdf'&&it.n>1?el('button',{class:'sm',title:'ตัดหน้าที่ไม่ใช้ หรือสลับหน้าในไฟล์นี้',onclick:()=>pickPages(it)},'เลือกหน้า'):null,
       el('button',{class:'sm',title:'ดูไฟล์',onclick:()=>peek(it)},'👁'),
-      from!==tray?el('button',{class:'sm',title:'เอาออกไปไว้ “ยังไม่ได้วาง”',onclick:()=>{rm(it);tray.push(it);draw()}},'✕'):el('button',{class:'sm',title:'ลบไฟล์นี้ทิ้ง',onclick:()=>{rm(it);draw()}},'🗑'));
-    c.addEventListener('dragstart',e=>{dragIt=it;e.dataTransfer.setData('text/x-kit','1');e.dataTransfer.effectAllowed='move'});c.addEventListener('dragend',()=>{dragIt=null});return c}
+      sec?el('button',{class:'sm',title:'เอาออกไปไว้ “ยังไม่ได้วาง”',onclick:()=>{rm(it);tray.push(it);draw()}},'✕'):el('button',{class:'sm',title:'ลบไฟล์นี้ทิ้ง',onclick:()=>{rm(it);draw()}},'🗑'));
+    c.addEventListener('dragstart',e=>{dragIt=it;e.dataTransfer.setData('text/x-kit','1');e.dataTransfer.effectAllowed='move'});c.addEventListener('dragend',()=>{dragIt=null});
+    // ลากไฟล์อื่นมาแทรกก่อน/หลังไฟล์นี้ (ครึ่งบน = ก่อน ครึ่งล่าง = หลัง)
+    if(sec){const low=e=>{const r=c.getBoundingClientRect();return e.clientY>r.top+r.height/2},off=()=>c.classList.remove('kins-a','kins-b');
+      c.addEventListener('dragover',e=>{if(!dragIt&&![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();e.stopPropagation();const l=low(e);c.classList.toggle('kins-b',l&&dragIt!==it);c.classList.toggle('kins-a',!l&&dragIt!==it)});
+      c.addEventListener('dragleave',off);
+      c.addEventListener('drop',async e=>{off();const fs=[...e.dataTransfer.files];if(!dragIt&&fs.length){e.preventDefault();e.stopPropagation();c.parentElement.classList.remove('kover');let at=from.files.indexOf(it)+(low(e)?1:0);await readInto(fs,x=>putIn(from,x,at++));return}if(!dragIt)return;e.preventDefault();e.stopPropagation();c.parentElement.classList.remove('kover');const x=dragIt;dragIt=null;if(x===it)return;const l=low(e);rm(x);putIn(from,x,from.files.indexOf(it)+(l?1:0));moved=x;draw()})}
+    return c}
+  // ไฟล์ที่เนื้อเหมือนกันทุกไบต์ในเล่ม → {ไฟล์ตัวหลัง: ตัวแรก}
+  function dups(){const by=new Map(),out=new Map();for(const s of secs)if(s.on)for(const it of s.files){const L=by.get(it.bytes.length)||[],o=L.find(x=>x.bytes.every((b,i)=>b===it.bytes[i]));if(o)out.set(it,o);else by.set(it.bytes.length,[...L,it])}return out}
+  const dupTxt=()=>[...dups()].map(([a,b])=>a.name===b.name?`ใส่ไฟล์ซ้ำ: “${a.name}”`:`ไฟล์เนื้อหาเดียวกัน: “${a.name}” กับ “${b.name}”`);
+  // วางไฟล์ในส่วน (at = ลำดับ ไม่ใส่ = ต่อท้าย)
+  function putIn(s,it,at){s.files.splice(at??s.files.length,0,it);if(s.word.length&&s.files.length===1)s.useWord=keepWord(s)}
+  // อ่านไฟล์ที่เลือก/ลากมาใส่ส่วนนี้ตรง ๆ: ชุดเดียวกันเรียงตามชื่อ (เลขใบ) แล้วต่อท้ายของเดิม
+  async function readInto(fs,onit){const ok=fs.filter(f=>isPdf(f)||isImg(f)).sort((a,b)=>natCmp(a.name,b.name)),its=[],bad=[];
+    if(ok.length)await busy('กำลังอ่านไฟล์…',async set=>{for(const f of ok){set('กำลังอ่าน '+f.name);try{its.push(await readItem(f))}catch(x){bad.push(f.name+': '+(x.message||'เปิดไม่ได้'))}}});
+    its.forEach(onit);draw();const dd=[...dups().keys()].filter(x=>its.includes(x)).map(x=>x.name),m=[dd.length?'⚠ ใส่ไฟล์ซ้ำ: '+dd.join(' · '):'',bad.length?'เปิดไม่ได้: '+bad.join(' · '):'',noUse(fs)].filter(Boolean).join(' · ');if(m)toast(m,1)}
+  async function addTo(s){const fs=await pickFiles('.pdf,application/pdf,image/*',true);if(fs.length)await readInto(fs,it=>putIn(s,it))}
+  // หน้าต่างเลือกหน้า: คลิกภาพ = ใช้/ไม่ใช้ · ◀ ▶ หรือลาก = สลับหน้า
+  async function pickPages(it){let ord=it.ord?it.ord.map(x=>[...x]):[...Array(it.n).keys()].map(p=>[p,true]),live=true,from=null;const had=!!it._pjs;
+    const was=JSON.stringify(ord),grid=el('div',{class:'pgrid'}),sum=el('b',{class:'psum'}),cv=new Map(),
+      zoom=async p=>{const c=await renderPdfPage(it,p,1500);c.style.cssText='max-width:100%;box-shadow:0 1px 4px rgba(0,0,0,.25)';dialog('หน้า '+(p+1)+' ของไฟล์',c,[['ปิด',true]])};
+    const show=()=>{let k=0;const u=ord.filter(x=>x[1]).length;sum.textContent=u?`ใช้ ${u} จาก ${it.n} หน้า`:'ยังไม่ได้เลือกหน้าไหนเลย';sum.classList.toggle('bad',!u);grid.innerHTML='';
+      ord.forEach((x,i)=>{const [p,on]=x,mv=d=>{[ord[i],ord[i+d]]=[ord[i+d],ord[i]];show()},flip=()=>{x[1]=!x[1];show()};
+        if(!cv.has(p))cv.set(p,el('div',{class:'pimg'}));
+        const im=cv.get(p);im.onclick=flip;im.title=on?'คลิก = ไม่ใช้หน้านี้':'คลิก = ใช้หน้านี้';
+        const t=el('div',{class:'ptile'+(on?'':' off'),draggable:true},el('div',{class:'ptop'},el('b',{},on?`ลำดับ ${++k}`:'ไม่ใช้'),el('span',{class:'note'},`หน้า ${p+1} ในไฟล์`)),im,
+          el('div',{class:'pbtn'},el('button',{class:'sm',title:'เลื่อนไปก่อนหน้า',disabled:!i,onclick:()=>mv(-1)},'◀'),el('button',{class:'sm',title:'ดูใหญ่',onclick:()=>zoom(p)},'🔍'),el('button',{class:'sm',onclick:flip},on?'ไม่ใช้':'ใช้'),el('button',{class:'sm',title:'เลื่อนไปหลังหน้าถัดไป',disabled:i===ord.length-1,onclick:()=>mv(1)},'▶')));
+        t.addEventListener('dragstart',e=>{from=x;e.dataTransfer.setData('text/x-kit','1');e.dataTransfer.effectAllowed='move'});t.addEventListener('dragend',()=>{from=null});
+        t.addEventListener('dragover',e=>{if(from){e.preventDefault();e.stopPropagation();t.classList.add('pover')}});t.addEventListener('dragleave',()=>t.classList.remove('pover'));
+        t.addEventListener('drop',e=>{if(!from)return;e.preventDefault();e.stopPropagation();t.classList.remove('pover');if(from===x)return;const a=ord.indexOf(from),b=ord.indexOf(x);ord.splice(a,1);ord.splice(b,0,from);from=null;show()});
+        grid.append(t)})};
+    show();
+    (async()=>{for(let p=0;p<it.n&&live;p++)try{const c=await renderPdfPage(it,p,420);if(live)cv.get(p).append(c)}catch(e){if(live)cv.get(p).textContent='แสดงภาพไม่ได้'}})();
+    const body=el('div',{class:'pbody'},el('p',{class:'note',style:'margin:0 0 6px'},'คลิกที่ภาพ = ใช้ / ไม่ใช้หน้านั้น · ลากภาพ หรือกด ◀ ▶ = สลับลำดับ · ไฟล์ต้นฉบับไม่ถูกแก้'),
+      el('div',{class:'phead'},sum,el('button',{class:'sm',onclick:()=>{ord=[...Array(it.n).keys()].map(p=>[p,true]);show()}},'กลับเป็นทุกหน้าตามเดิม'),el('button',{class:'sm',title:'ไฟล์ยาวแต่ใช้ไม่กี่หน้า: กดนี้ก่อน แล้วคลิกเฉพาะหน้าที่ใช้',onclick:()=>{ord.forEach(x=>x[1]=false);show()}},'ไม่ใช้ทุกหน้า (แล้วคลิกเฉพาะที่ใช้)')),grid);
+    try{for(;;){const pr=dialog('เลือกหน้า · '+it.name,body,[['ใช้ตามนี้',true],['ยกเลิก',false]]);body.closest('.dlg').classList.add('pdlg');body.closest('.ov').addEventListener('click',e=>{if(e.target===e.currentTarget&&JSON.stringify(ord)!==was){e.stopImmediatePropagation();toast('ยังไม่ได้บันทึกการเลือกหน้า กด “ใช้ตามนี้” หรือ “ยกเลิก”',1)}},true);if(!await pr)return;
+        if(ord.some(x=>x[1]))break;toast('ต้องใช้อย่างน้อย 1 หน้า ถ้าไม่ใช้ทั้งไฟล์ กดยกเลิกแล้วกด ✕ ที่ชื่อไฟล์',1)}
+      if(ord.every(([p,on],i)=>on&&p===i))delete it.ord;else it.ord=ord;draw()}
+    finally{live=false;if(!had)dropPjs(it)}}
   function rm(it){for(const s of secs)s.files=s.files.filter(x=>x!==it);tray=tray.filter(x=>x!==it)}
   function dropZone(node,onit){node.addEventListener('dragover',e=>{if(dragIt||[...e.dataTransfer.types].includes('Files')){e.preventDefault();e.stopPropagation();node.classList.add('kover')}});
     node.addEventListener('dragleave',()=>node.classList.remove('kover'));
     node.addEventListener('drop',async e=>{node.classList.remove('kover');if(dragIt){e.preventDefault();e.stopPropagation();const it=dragIt;dragIt=null;rm(it);onit(it);draw();return}
-      const fs=[...e.dataTransfer.files];if(!fs.length||!M)return;e.preventDefault();e.stopPropagation();const before=new Set([...tray]);
-      const its=[];await busy('กำลังอ่านไฟล์…',async()=>{for(const f of fs.filter(f=>isPdf(f)||isImg(f)))try{its.push(await readItem(f))}catch(x){toast(f.name+': เปิดไม่ได้',1)}});its.forEach(onit);draw();const m=noUse(fs);if(m)toast(m,1)})}
+      const fs=[...e.dataTransfer.files];if(!fs.length||!M)return;e.preventDefault();e.stopPropagation();await readInto(fs,onit)})}
   async function peek(it){const box=el('div',{style:'display:flex;flex-wrap:wrap;gap:8px;max-height:70vh;overflow:auto'});dialog(it.name,box,[['ปิด',true]]);
     if(it.kind==='img'){box.append(el('img',{src:URL.createObjectURL(new Blob([it.bytes])),style:'max-width:100%'}));return}
-    for(let p=0;p<Math.min(it.n,40);p++){const c=await renderPdfPage(it,p,260);c.style.cssText='box-shadow:0 1px 4px rgba(0,0,0,.25)';box.append(c)}}
+    for(const p of pgs(it).slice(0,40)){const c=await renderPdfPage(it,p,260);c.style.cssText='box-shadow:0 1px 4px rgba(0,0,0,.25)';box.append(c)}}
   function thumb(p,cls){const im=el('img',{class:'kth '+(cls||''),alt:''});const key='k'+M.item.tid+':'+p;
     if(thumbs.has(key))im.src=thumbs.get(key);else renderPdfPage(M.item,p,220).then(c=>new Promise(r=>c.toBlob(r,'image/jpeg',.8))).then(b=>{const u=URL.createObjectURL(b);thumbs.set(key,u);im.src=u}).catch(()=>{});
     im.title=`หน้า ${p+1} ของ PDF จาก Word · คลิกเพื่อดูใหญ่`;im.onclick=async()=>{const c=await renderPdfPage(M.item,p,1400);c.style.cssText='max-width:86vw;max-height:76vh';dialog(`หน้า ${p+1}`,c,[['ปิด',true]])};return im}
@@ -1632,12 +1686,13 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
         el('section',{style:'margin-top:18px'},el('b',{},'งานใหม่ ยังไม่มีไฟล์ Word?'),el('p',{class:'note',style:'margin:2px 0 6px'},'กรอกชื่อลูกค้ากับรุ่นเครื่อง ได้ Word ที่มีปก สารบัญ ตารางสรุป และหน้าคั่นตามแบบบริษัท'),el('button',{onclick:()=>Starter.open()},'🆕 สร้างเล่มเริ่มต้น')),
         el('section',{style:'margin-top:18px'},el('b',{},'หัวหน้าสั่งแก้บางหน้า?'),el('p',{class:'note',style:'margin:2px 0 6px'},'ใส่เล่มที่ทำเสร็จแล้ว เปลี่ยนเฉพาะหน้าที่แก้ ระบบใส่เลขหน้าเดิมให้ ไม่ต้องรวมเล่มใหม่ (จำนวนหน้าต้องเท่าเดิม)'),
           el('button',{class:'big',onclick:()=>{SW={item:null,reps:[],thumbs:new Map()};draw()}},'🔁 เปลี่ยนบางหน้าในเล่ม')));return}
-    const seq=plan(),nums=rowNums(seq);
+    const seq=plan(),nums=rowNums(seq);dupNow=dups();
     const pagesOf=s=>{const ns=seq.filter(x=>x.sec===s).map(x=>x.n).filter(n=>n!=null);return ns.length?(ns.length>1?`หน้า ${ns[0]}–${ns.at(-1)}`:`หน้า ${ns[0]}`):''};
+    const itemPages=it=>{const ns=seq.filter(x=>x.item===it&&x.n!=null).map(x=>x.n);return ns.length?(ns.length>1?`หน้า ${ns[0]}–${ns.at(-1)}`:`หน้า ${ns[0]}`):''};
     // หน้าแรก ๆ
     const front=el('div',{class:'ksec kfront'},el('div',{class:'khd'},el('b',{},'ต้นเล่ม (จาก Word)'),el('span',{class:'note'},`${M.front.length} หน้า · ปก/สารบัญไม่ใส่เลข${M.tocEnd>M.tocIdx?` · สารบัญใน Word ${M.tocEnd-M.tocIdx+1} หน้า อ่านรวมกันแล้ว`:''}`)),el('div',{class:'kths'},...M.front.map(i=>thumb(i))));
     if(M.tocIdx<0)front.append(el('div',{class:'warnbox'},'ไม่พบหน้าสารบัญ (หน้าที่มีคำว่า “สารบัญ”)'));
-    mainEl.append(el('div',{class:'hint'},'👆 ลากชื่อไฟล์ไปวางในส่วนที่ถูกต้อง · ▲▼ ย้ายส่วนทั้งส่วน (หน้าคั่น + ไฟล์ + แถวในสารบัญย้ายตาม)'),front);
+    mainEl.append(el('div',{class:'hint'},'👆 กด “＋ เพิ่มไฟล์” ในส่วนที่ต้องการ หรือลากไฟล์ไปวาง · ▲▼ หน้าชื่อไฟล์ = เรียงไฟล์ · ▲▼ หน้าชื่อส่วน = ย้ายทั้งส่วน (หน้าคั่น + ไฟล์ + แถวในสารบัญย้ายตาม)'),front);
     secs.forEach((s,i)=>{
       const card=el('div',{class:'ksec'+(s.on?'':' off')});
       const title=s.gen?el('input',{type:'text',value:s.title,style:'flex:1;font-weight:700',onchange:e=>{const t=e.target.value.trim()||s.title;rows.filter(r=>r.link==='s:'+s.key).forEach(r=>r.link='s:'+(s.key='g:'+nrm(t)));s.title=t;rows.filter(r=>r.auto&&r.link==='s:'+s.key).forEach(r=>r.text=s.toc||t);draw()}}):el('b',{style:'flex:1'},s.title,s.loose?el('span',{class:'note',style:'font-weight:400'},' (ไม่มีหน้าคั่น)'):null);
@@ -1660,15 +1715,15 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
         if(pool.length>1&&pool.every((p,k)=>!k||p>pool[k-1])){const sel=el('select',{title:'หน้าของส่วนนี้ที่รวมอยู่ในไฟล์จาก Word',onchange:()=>{const k=+sel.value;pv.word=pool.slice(0,pool.length-k);s.word=pool.slice(pool.length-k);s.useWord=true;draw()}},
             ...[...Array(Math.min(Math.max(10,s.word.length),pool.length-1)+1).keys()].map(k=>el('option',{value:k},k?`${k} หน้าสุดท้ายของส่วนก่อนหน้า`:'ไม่มีหน้าในไฟล์ Word')));sel.value=s.word.length;
           body.append(el('div',{class:'kcol',style:'align-items:flex-start'},el('span',{class:'note'},'หน้าของส่วนนี้ใน Word'),sel))}}
-      const files=el('div',{class:'kfiles'},...s.files.map(it=>chip(it,s)),s.files.length?null:el('div',{class:'note'},'ลากไฟล์มาวางที่นี่'));
-      dropZone(files,it=>{s.files.push(it);if(s.word.length&&s.files.length===1)s.useWord=keepWord(s)});
+      const files=el('div',{class:'kfiles'},...s.files.map((it,k)=>chip(it,s,k,s.on?itemPages(it):'')),el('div',{class:'kadd'},el('button',{class:'sm',title:'เลือกได้ทีละหลายไฟล์',onclick:()=>addTo(s)},'＋ เพิ่มไฟล์'),el('span',{class:'note'},s.files.length?'เลือกได้หลายไฟล์ · ต่อท้ายไฟล์เดิม':'เลือกได้หลายไฟล์ หรือลากมาวางที่นี่')));
+      dropZone(files,it=>putIn(s,it));
       body.append(files);if(s.blank.length)body.append(el('span',{class:'note',title:'หน้าว่างใน PDF จาก Word ตัดออกให้แล้ว'},`ตัดหน้าว่าง ${s.blank.length}`));
       if(lostWord(s))card.append(el('div',{class:'warnbox',style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap'},el('span',{style:'flex:1;min-width:220px'},`⚠ หน้าจาก Word ${s.word.length} หน้าของส่วนนี้จะไม่อยู่ในเล่ม เพราะใช้ไฟล์ที่วางแทน`),
         el('button',{class:'sm',onclick:()=>{s.useWord=true;draw()}},'ใส่ทั้งสองอย่าง'),el('button',{class:'sm',onclick:()=>{s.okDrop=true;draw()}},'ถูกแล้ว ใช้ไฟล์แทน')));
       card.append(body);mainEl.append(card)});
     mainEl.append(el('button',{class:'sm',style:'margin:4px 0 14px',onclick:addSec},'＋ เพิ่มส่วนที่มีหน้าคั่นใหม่ (เช่น ใบเสนอราคา)'));
-    const tr=el('div',{class:'ksec ktray'},el('div',{class:'khd'},el('b',{},'ยังไม่ได้วาง'),el('span',{class:'note'},'ไฟล์ที่ระบบไม่แน่ใจว่าเป็นส่วนไหน ไม่อยู่ในเล่ม')),el('div',{class:'kfiles'},...tray.map(it=>chip(it,tray)),tray.length?null:el('div',{class:'note'},'ไม่มี')));
-    dropZone(tr,it=>tray.push(it));mainEl.append(tr);
+    const tr=el('div',{class:'ksec ktray'},el('div',{class:'khd'},el('b',{},'ยังไม่ได้วาง'),el('span',{class:'note'},'ไฟล์ที่ระบบไม่แน่ใจว่าเป็นส่วนไหน ไม่อยู่ในเล่ม')),el('div',{class:'kfiles'},...tray.map((it,k)=>chip(it,tray,k)),tray.length?null:el('div',{class:'note'},'ไม่มี')));
+    dropZone(tr,it=>tray.push(it));mainEl.append(tr);moved=null;
     drawSide(seq,nums);
   }
   async function addSec(){const i=el('input',{type:'text',placeholder:'เช่น ใบเสนอราคา'});setTimeout(()=>i.focus(),50);
@@ -1827,7 +1882,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
 
   // หน้ารูปที่สร้างจากเครื่องมือทำรายงานรูป
   async function addGenerated(name,bytes){go('kit');await addFiles([new File([bytes],name,{type:'application/pdf'})]);return true}
-  const _dbg={setMain,addFiles,st:()=>({M,secs,rows,tray,T,tname}),plan,tocRows:()=>tocRows(plan()),build:()=>build(()=>{}),verify:b=>verify(b,()=>{}),lastBuild:()=>lastBuild,fileName,tocLayout:()=>tocLayout(tocRows(plan())),addSecRaw:(t,at)=>{const key='g:'+nrm(t),s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};secs.splice(at??secs.length-1,0,s);rows.push({id:999+sid,text:t,bullet:false,x:M.toc.x0,link:'s:'+key,auto:true});draw();return s},move:(key,to)=>{const i=secs.findIndex(s=>s.key===key);const [s]=secs.splice(i,1);secs.splice(to,0,s);draw()},draw,remember,save,swapOpen,swapBuild,sw:()=>SW,swapAddRaw:(at,it,pages)=>{SW.reps.push({at,count:pages.length,it,pages,start:SW.n[at],num:SW.n[at]!=null,bg:SW.N.bg!==false});SW.reps.sort((a,b)=>a.at-b.at);draw()},readItem};
+  const _dbg={pgs,putIn,pickPages,readInto,setMain,addFiles,st:()=>({M,secs,rows,tray,T,tname}),plan,tocRows:()=>tocRows(plan()),build:()=>build(()=>{}),verify:b=>verify(b,()=>{}),lastBuild:()=>lastBuild,fileName,tocLayout:()=>tocLayout(tocRows(plan())),addSecRaw:(t,at)=>{const key='g:'+nrm(t),s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};secs.splice(at??secs.length-1,0,s);rows.push({id:999+sid,text:t,bullet:false,x:M.toc.x0,link:'s:'+key,auto:true});draw();return s},move:(key,to)=>{const i=secs.findIndex(s=>s.key===key);const [s]=secs.splice(i,1);secs.splice(to,0,s);draw()},draw,remember,save,swapOpen,swapBuild,sw:()=>SW,swapAddRaw:(at,it,pages)=>{SW.reps.push({at,count:pages.length,it,pages,start:SW.n[at],num:SW.n[at]!=null,bg:SW.N.bg!==false});SW.reps.sort((a,b)=>a.at-b.at);draw()},readItem};
   return {title:'รวมเล่ม PM',enter,onDrop,addGenerated,hasMain:()=>!!M,addMainPart,snap,resume,job:'kit',noKeep:()=>!!(SW&&SW.item),dirty:()=>!!(SW&&SW.item),_dbg};
 })();
 
