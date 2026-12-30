@@ -200,7 +200,7 @@ label.ck input{margin-top:4px}
 .kfiles{flex:1;min-width:220px;min-height:46px;border:2px dashed var(--line);border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:4px}.kfiles.kover,.ktray.kover{border-color:var(--accent);background:var(--accent2)}
 .kfile{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:6px;padding:3px 6px;cursor:grab;font-size:13.5px}.kfile .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kfile .dot{width:9px;height:9px;border-radius:50%;flex:none}
 @keyframes kmv{from{background:#ffe9a8}}.kmoved{animation:kmv 1.4s ease-out}.kdup{color:#c92a2a;font-weight:700;white-space:nowrap}.kdcol{width:112px;gap:3px;border-radius:8px}.kdcol.kover{background:var(--accent2);outline:2px dashed var(--accent)}.kdcol button{width:100%;min-height:25px;padding:1px 4px;font-size:12.5px}.kdcol .kpick{color:var(--accent);font-weight:700}.kdv{display:flex;align-items:center;justify-content:center;font-size:10px}.kdv canvas{max-width:100%;max-height:100%}.krt{width:40px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;cursor:zoom-in}.krt canvas{max-width:40px;max-height:48px;border:1px solid var(--line2);background:#fff}.kfile select{width:auto;max-width:230px;min-height:28px;padding:2px 6px;font-size:13px}.kstick{position:sticky;bottom:0;z-index:4;max-height:38vh;overflow:auto;border-color:#e8a33d;border-width:2px;box-shadow:0 -4px 14px rgba(0,0,0,.14)}.psec{grid-column:1/-1;margin:8px 0 0;font-size:15px}.ptile.off2{border-color:var(--line);cursor:default}.ptile.pturned{border-color:var(--accent)}.pcap{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kfile .kno{min-width:16px;text-align:right}.kfile .kpick{color:var(--accent);font-weight:700}.kfile .kpg{white-space:nowrap}.kfile .note{white-space:nowrap}.kfile.kins-a{box-shadow:0 -3px 0 var(--accent)}.kfile.kins-b{box-shadow:0 3px 0 var(--accent)}.kadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dlg.pdlg{max-width:1100px;display:flex;flex-direction:column;overflow:hidden}.pdlg .acts,.pdlg h2{flex:none}.pbody{flex:1;min-height:0;overflow:auto}.phead{display:flex;gap:12px;align-items:center;margin-bottom:8px;position:sticky;top:0;background:#fff;padding:4px 0;z-index:1}.psum.bad{color:#c92a2a}.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.ptile{border:2px solid var(--accent);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:5px;cursor:grab;background:#fff}.pgrid.one{grid-template-columns:1fr}.pgrid.one .pimg{height:min(56vh,560px)}.dlg.pdlg.pone{max-width:680px}.ptile.off{border-color:var(--line)}.ptile.off .pimg{opacity:.3}.ptile.pover{background:var(--accent2)}.ptop{display:flex;justify-content:space-between;align-items:baseline}.pimg{height:240px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--bg)}.pimg canvas{max-width:100%;max-height:100%;box-shadow:0 1px 3px rgba(0,0,0,.25)}.pbtn{display:flex;gap:4px;justify-content:center}.kfile button{padding:0 6px;min-height:22px}.ktray{border-style:dashed}
-.krow{display:flex;gap:5px;align-items:flex-start;margin-bottom:6px}.krow.off{opacity:.5}.krow input[type=text]{width:100%;font-size:13px}.krow select{width:100%;font-size:12px;margin-top:2px}.krow .kpg{min-width:34px;text-align:right;padding-top:4px}
+.krow{display:flex;gap:5px;align-items:flex-start;margin-bottom:6px}.krow.off{opacity:.5}.krow .kx{padding:1px 6px;min-height:26px}.krow input[type=text]{width:100%;font-size:13px}.krow select{width:100%;font-size:12px;margin-top:2px}.krow .kpg{min-width:34px;text-align:right;padding-top:4px}
 </style>
 </head>
 <body>
@@ -1209,7 +1209,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     catch(e){toast('เปิดไฟล์ไม่ได้: '+(e.message||e),1);return}
     f=fs[0];if(!M)await keepOldJob('kit');
     const prevFiles=[...secs.flatMap(s=>s.files),...tray];if(M)dropPjs(M.item);
-    const had=M?{tname,at:new Map(secs.flatMap(s=>s.files.map(x=>[x,s.key]))),gens:secs.map((s,i)=>s.gen?{key:s.key,title:s.title,toc:s.toc,after:i?secs[i-1].key:null}:null).filter(Boolean),order:secs.map(s=>s.key),moved:!!(T&&T.keepOrder),flag:new Map(secs.map(s=>[s.key,{on:s.on,num:s.num}]))}:null;
+    const rk=r=>r.link||'t:'+nrm(r.text),had=M?{addRows:rows.filter(r=>r.add),delRows:new Set(rows.filter(r=>r.del).map(rk)),tname,at:new Map(secs.flatMap(s=>s.files.map(x=>[x,s.key]))),gens:secs.map((s,i)=>s.gen?{key:s.key,title:s.title,toc:s.toc,after:i?secs[i-1].key:null}:null).filter(Boolean),order:secs.map(s=>s.key),moved:!!(T&&T.keepOrder),flag:new Map(secs.map(s=>[s.key,{on:s.on,num:s.num}]))}:null;
     const a=await busy('กำลังอ่านเล่มหลัก…',set=>analyse(it,set));
     M={item:it,...a,toc:a.tocIdx>=0?parseToc(a.pages[a.tocIdx]):null};tocCont();
     outName=safeName(it.parts.length>1?(it.parts.find(x=>!/สารบัญ|ปก|หน้าคั่น/.test(x.name))||it.parts[0]).name:f.name);
@@ -1249,6 +1249,9 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     tray=[];
     if(at){const left=[];for(const it of prevFiles){const s=secs.find(s=>s.key===at.get(it));if(s)s.files.push(it);else left.push(it)}for(const s of secs)if(s.files.length&&s.word.length)s.useWord=keepWord(s);if(left.length)place(left)}
     else if(prevFiles.length)place(prevFiles);
+    for(const s of secs)if(s.dv)syncToc(s);
+    if(keep&&M.toc){for(const r of rows)if(had.delRows.has(r.link||'t:'+nrm(r.text)))r.del=r.hide=true;
+      for(const r of had.addRows)if(!r.del)rows.push({...r,id:Math.max(0,...rows.map(q=>q.id))+1,x:M.toc.x0})}
     draw();
   }
   let altOrder=null;
@@ -1406,7 +1409,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
   function rowNums(seq){const out=new Map();
     for(const r of rows){if(!r.link){out.set(r.id,'');continue}
       let ps;if(r.link.startsWith('f:')){const i=+r.link.slice(2),nx=Math.min(1e9,...rows.filter(q=>q.link&&q.link.startsWith('f:')).map(q=>+q.link.slice(2)).filter(p=>p>i));
-        ps=seq.filter(x=>x.front&&x.main>=i&&x.main<nx)}else{const k=r.link.slice(2);ps=seq.filter(x=>x.sec&&x.sec.key===k)}
+        ps=seq.filter(x=>x.front&&x.main>=i&&x.main<nx)}else if(r.link.startsWith('i:')){ps=seq.filter(x=>x.item&&x.item.id===+r.link.slice(2))}else{const k=r.link.slice(2);ps=seq.filter(x=>x.sec&&x.sec.key===k)}
       const ns=ps.map(x=>x.n).filter(n=>n!=null);out.set(r.id,ns.length?(ns.length>1?`${ns[0]}-${ns.at(-1)}`:String(ns[0])):null)}
     return out}
   // ลำดับแถวบนจอ = ลำดับที่จะพิมพ์ (แถวไม่มีเลขอยู่หน้าแถวถัดไป)
@@ -1503,20 +1506,23 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
   async function dvFile(s,fs){const f=fs.find(x=>isPdf(x)||isImg(x));if(!f){toast('หน้าคั่นรับเฉพาะ PDF หรือรูป · ถ้าทำใน Word ให้เซฟเป็น PDF ก่อน',1);return}
     let it;try{it=await busy('กำลังอ่านไฟล์…',()=>readItem(f))}catch(e){toast(f.name+': '+(e.message||'เปิดไม่ได้'),1);return}
     const it2={id:it.id,name:it.name,kind:it.kind,n:it.n,bytes:it.bytes};let v={p:0,rot:0};if(it.n>1){v=await dvPick(s,it2,v);if(!v)return}
-    s.dv={kind:'file',item:it2,...v};draw();if(fs.length>1)toast('หน้าคั่นใช้ได้ไฟล์เดียว ใช้ “'+f.name+'”',1)}
+    s.dv={kind:'file',item:it2,...v};syncToc(s);draw();if(fs.length>1)toast('หน้าคั่นใช้ได้ไฟล์เดียว ใช้ “'+f.name+'”',1)}
   async function dvPick(s,it,cur){let sel=cur.p,live=true;const rot={[cur.p]:cur.rot||0},grid=el('div',{class:'pgrid'+(it.n===1?' one':'')}),show=()=>[...grid.children].forEach((t,i)=>t.classList.toggle('off2',i!==sel)),base=[];
     for(let p=0;p<it.n;p++){const im=el('div',{class:'pimg',title:'คลิก = ใช้หน้านี้',onclick:()=>{sel=p;show()}}),paint=()=>base[p]&&im.replaceChildren(turn(base[p],rot[p]||0));base.push(null);
       grid.append(el('div',{class:'ptile'},el('b',{},'หน้า '+(p+1)),im,el('div',{class:'pbtn'},el('button',{class:'sm',onclick:()=>{sel=p;show()}},'ใช้หน้านี้'),el('button',{class:'sm',onclick:()=>{rot[p]=((rot[p]||0)+90)%360;paint()}},'↻ หมุน'))));grid.children[p]._paint=paint}
     show();(async()=>{await withDoc(it,async pic=>{for(let p=0;p<it.n&&live;p++){base[p]=await pic(p,it.n===1?700:420);grid.children[p]._paint()}})})().catch(()=>{});
     const body=el('div',{class:'pbody'},el('p',{class:'note',style:'margin:0 0 6px'},'เลือก 1 หน้าเป็นหน้าคั่นของ “'+s.title+'”'),grid),pr=dialog('เลือกหน้าคั่น · '+it.name,body,[['ใช้หน้านี้',true],['ยกเลิก',false]]),D=body.closest('.dlg');D.classList.add('pdlg');if(it.n===1)D.classList.add('pone');
     const ok=await pr;live=false;return ok?{p:sel,rot:rot[sel]||0}:null}
-  async function dvText(s){const now=s.dv&&s.dv.kind==='text'?s.dv.text:s.div!=null?M.pages[s.div].body.map(l=>fixAm(l.text).trim()).join('\n'):s.title,i=el('textarea',{rows:4,style:'width:100%;font-size:17px;text-align:center'});i.value=now;setTimeout(()=>i.focus(),50);
-    const r=await dialog('แก้ข้อความหน้าคั่น',el('div',{},el('p',{class:'note'},'กด Enter = ขึ้นบรรทัดใหม่ · ใช้พื้นหน้าคั่นเดิม (โลโก้อยู่ครบ) · ชื่อในสารบัญไม่เปลี่ยนตาม แก้ได้ทางขวา'),i),[['ใช้ข้อความนี้',true],['ยกเลิก',false]]);
-    const v=i.value.split('\n').map(x=>x.trim()).join('\n').trim();if(!r||v===now)return;if(!v){toast('หน้าคั่นต้องมีข้อความ',1);return}s.dv={kind:'text',text:v};draw()}
+  async function dvText(s){const now=s.dv&&s.dv.kind==='text'?s.dv.text:s.div!=null?M.pages[s.div].body.map(l=>fixAm(l.text).trim()).join('\n'):s.title,i=el('textarea',{rows:4,style:'width:100%;font-size:17px;text-align:center'}),cb=el('input',{type:'checkbox',checked:s.dv&&s.dv.kind==='text'?!!s.dv.toc:true});i.value=now;setTimeout(()=>i.focus(),50);
+    const r=await dialog('แก้ข้อความหน้าคั่น',el('div',{},el('p',{class:'note'},'กด Enter = ขึ้นบรรทัดใหม่ · ใช้พื้นหน้าคั่นเดิม (โลโก้อยู่ครบ)'),i,M.toc?el('label',{class:'ck',style:'margin-top:8px'},cb,'เปลี่ยนชื่อในสารบัญตามนี้ด้วย'):null),[['ใช้ข้อความนี้',true],['ยกเลิก',false]]);
+    const v=i.value.split('\n').map(x=>x.trim()).join('\n').trim();if(!r||v===now&&!s.dv)return;if(!v){toast('หน้าคั่นต้องมีข้อความ',1);return}s.dv={kind:'text',text:v,toc:cb.checked};syncToc(s);draw()}
+  function syncToc(s){const r=rows.find(r=>r.link==='s:'+s.key&&!r.del);if(!r)return;
+    if(s.dv&&s.dv.kind==='text'&&s.dv.toc){r.old??=r.text;r.text=s.dv.text.replace(/\s*\n\s*(?=และ)/g,'').replace(/\s+/g,' ')}else if(r.old!=null){r.text=r.old;delete r.old}}
+  const secName=s=>s.dv&&s.dv.kind==='text'?s.dv.text.replace(/\s*\n\s*(?=และ)/g,'').replace(/\s+/g,' '):s.title;
   function dvCol(s){const c=el('div',{class:'kcol kdcol'},s.dv?dvThumb(s):s.div!=null?thumb(s.div):el('div',{class:'kth kgen'},s.title),el('span',{class:'note'+(s.dv?' kpick':'')},s.dv?(s.dv.kind==='file'?'ไฟล์ของฉัน':'แก้ข้อความแล้ว'):s.div!=null?'หน้าคั่น':'หน้าคั่นใหม่'),
       el('button',{class:'sm',title:'เลือก PDF หรือรูปที่ทำเองมาแทนหน้าคั่นนี้ (ลากไฟล์มาวางบนภาพก็ได้)',onclick:async()=>{const fs=await pickFiles('.pdf,application/pdf,image/*');if(fs.length)await dvFile(s,fs)}},s.dv&&s.dv.kind==='file'?'เปลี่ยนไฟล์':'ใช้ไฟล์ของฉัน'),
       s.dv&&s.dv.kind==='file'?el('button',{class:'sm',title:'เลือกหน้าอื่นในไฟล์ หรือหมุน',onclick:async()=>{const v=await dvPick(s,s.dv.item,s.dv);if(v){s.dv={...s.dv,...v};draw()}}},s.dv.item.n>1?'เลือก/หมุนหน้า':'↻ หมุน'):el('button',{class:'sm',onclick:()=>dvText(s)},'แก้ข้อความ'),
-      s.dv?el('button',{class:'sm',title:'กลับไปใช้หน้าคั่นเดิม',onclick:()=>{delete s.dv;draw()}},'↩ ใช้ของเดิม'):null);
+      s.dv?el('button',{class:'sm',title:'กลับไปใช้หน้าคั่นเดิม',onclick:()=>{delete s.dv;syncToc(s);draw()}},'↩ ใช้ของเดิม'):null);
     c.addEventListener('dragover',e=>{if(dragIt||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();e.stopPropagation();c.classList.add('kover')});c.addEventListener('dragleave',()=>c.classList.remove('kover'));
     c.addEventListener('drop',async e=>{c.classList.remove('kover');const fs=[...e.dataTransfer.files];if(dragIt||!fs.length)return;e.preventDefault();e.stopPropagation();await dvFile(s,fs)});return c}
 
@@ -1780,7 +1786,7 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     mainEl.append(el('div',{class:'hint'},'👆 กด “＋ เพิ่มไฟล์” ในส่วนที่ต้องการ หรือลากไฟล์ไปวาง · ▲▼ หน้าชื่อไฟล์ = เรียงไฟล์ · ▲▼ หน้าชื่อส่วน = ย้ายทั้งส่วน (หน้าคั่น + ไฟล์ + แถวในสารบัญย้ายตาม)'),front);
     secs.forEach((s,i)=>{
       const card=el('div',{class:'ksec'+(s.on?'':' off')});
-      const title=s.gen?el('input',{type:'text',value:s.title,style:'flex:1;font-weight:700',onchange:e=>{const t=e.target.value.trim()||s.title;rows.filter(r=>r.link==='s:'+s.key).forEach(r=>r.link='s:'+(s.key='g:'+nrm(t)));s.title=t;rows.filter(r=>r.auto&&r.link==='s:'+s.key).forEach(r=>r.text=s.toc||t);draw()}}):el('b',{style:'flex:1'},s.title,s.loose?el('span',{class:'note',style:'font-weight:400'},' (ไม่มีหน้าคั่น)'):null);
+      const title=s.gen?el('input',{type:'text',value:s.title,style:'flex:1;font-weight:700',onchange:e=>{const t=e.target.value.trim()||s.title;rows.filter(r=>r.link==='s:'+s.key).forEach(r=>r.link='s:'+(s.key='g:'+nrm(t)));s.title=t;rows.filter(r=>r.auto&&r.link==='s:'+s.key).forEach(r=>r.text=s.toc||t);draw()}}):el('b',{style:'flex:1'},secName(s),s.loose?el('span',{class:'note',style:'font-weight:400'},' (ไม่มีหน้าคั่น)'):null);
       card.append(el('div',{class:'khd'},
         el('button',{class:'sm',title:'ย้ายขึ้น',disabled:!i,onclick:()=>{[secs[i-1],secs[i]]=[secs[i],secs[i-1]];T.keepOrder=true;altOrder=null;draw()}},'▲'),
         el('button',{class:'sm',title:'ย้ายลง',disabled:i===secs.length-1,onclick:()=>{[secs[i+1],secs[i]]=[secs[i],secs[i+1]];T.keepOrder=true;altOrder=null;draw()}},'▼'),
@@ -1810,10 +1816,15 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
     dropZone(tr,it=>tray.push(it));mainEl.append(tr);moved=null;
     drawSide(seq,nums);
   }
-  async function addSec(){const i=el('input',{type:'text',placeholder:'เช่น ใบเสนอราคา'});setTimeout(()=>i.focus(),50);
-    const r=await dialog('เพิ่มส่วนใหม่',el('div',{},el('p',{class:'note'},'ระบบทำหน้าคั่นให้ (แบบเดียวกับหน้าคั่นใน Word) และเพิ่มแถวในสารบัญ · ย้ายตำแหน่งด้วย ▲▼'),el('label',{class:'lb'},'ชื่อส่วน (ใช้ทั้งหน้าคั่นและสารบัญ)'),i),[['เพิ่ม',true],['ยกเลิก',false]]);
+  async function addRow(opts){const i=el('input',{type:'text',placeholder:'เช่น ใบสั่งซื้อ'}),have=new Set(rows.filter(r=>!r.del).map(r=>r.link)),L=opts.filter(o=>o[0]),pre=L.find(o=>o[0].startsWith('s:')&&!have.has(o[0])&&secs.some(s=>'s:'+s.key===o[0]&&s.on&&s.files.length));
+    const sel=el('select',{},el('option',{value:''},'— เลือก —'),...L.map(([v,t])=>el('option',{value:v},t+(have.has(v)?' (มีแถวแล้ว)':''))));sel.value=pre?pre[0]:'';setTimeout(()=>i.focus(),50);
+    const r=await dialog('เพิ่มแถวในสารบัญ',el('div',{},el('label',{class:'lb'},'ชื่อที่จะพิมพ์'),i,el('label',{class:'lb',style:'margin-top:8px'},'เลขหน้าเอาจาก'),sel,el('p',{class:'note'},'หลายเรื่องอยู่หลังหน้าคั่นเดียวกัน เลือก “เฉพาะไฟล์” ได้ เลขหน้าจะเป็นของไฟล์นั้น')),[['เพิ่ม',true],['ยกเลิก',false]]);
+    const t=i.value.trim();if(!r)return;if(!t||!sel.value){toast(t?'ยังไม่ได้เลือกว่าเลขหน้าเอาจากไหน':'ยังไม่ได้พิมพ์ชื่อแถว',1);return}
+    rows.push({id:Math.max(0,...rows.map(r=>r.id))+1,text:t,bullet:false,x:M.toc.x0,link:sel.value,add:true});draw()}
+  async function addSec(){const i=el('input',{type:'text',placeholder:'เช่น ใบเสนอราคา'}),af=el('select',{},...secs.filter(s=>!s.tail).map(s=>el('option',{value:s.key},'ต่อจาก: '+secName(s).slice(0,45))));{const l=secs.filter(s=>!s.tail).at(-1);if(l)af.value=l.key}setTimeout(()=>i.focus(),50);
+    const r=await dialog('เพิ่มส่วนใหม่',el('div',{},el('p',{class:'note'},'ระบบทำหน้าคั่นให้ (แบบเดียวกับหน้าคั่นใน Word) และเพิ่มแถวในสารบัญ · ย้ายตำแหน่งด้วย ▲▼'),el('label',{class:'lb'},'ชื่อส่วน (ใช้ทั้งหน้าคั่นและสารบัญ)'),i,af.options.length?el('label',{class:'lb',style:'margin-top:8px'},'ตำแหน่ง'):null,af.options.length?af:null),[['เพิ่ม',true],['ยกเลิก',false]]);
     const t=(i.value||'').trim();if(!r||!t)return;const key='g:'+nrm(t);if(secs.some(s=>s.key===key)){toast('มีส่วนนี้แล้ว',1);return}
-    const s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};secs.splice(secs.length-1,0,s);
+    const s={id:sid++,key,title:t,gen:true,div:null,word:[],blank:[],useWord:false,files:[],num:true,on:true};{const k=secs.findIndex(x=>x.key===af.value),last=secs.filter(x=>!x.tail).at(-1);if(k>=0&&secs[k]!==last){secs.splice(k+1,0,s);T.keepOrder=true;altOrder=null}else secs.splice(secs.length-1,0,s)}
     if(M.toc)rows.push({id:Math.max(0,...rows.map(r=>r.id))+1,text:t,bullet:false,x:M.toc.x0,link:'s:'+key,auto:true});
     const re=tray.filter(it=>{const st=nrm(t);return it.toks.some(x=>x.length>=3&&st.includes(nrm(x)))||(/^p\d{6,}/i.test(it.name)&&/เสนอราคา/.test(t))});if(re.length){tray=tray.filter(x=>!re.includes(x));s.files.push(...re)}
     draw()}
@@ -1830,13 +1841,15 @@ const toks=name=>{const b=fixThai(name.replace(/\.[a-z0-9]{2,5}$/i,'')).toLowerC
       el('button',{class:'big',style:'margin-top:6px',onclick:()=>pickMore(false)},'➕ ใส่ไฟล์'));
     // สารบัญ
     if(M.toc){const sec=el('section',{},el('b',{},'สารบัญ'),el('p',{class:'note',style:'margin:2px 0 6px'},'แก้ชื่อแถวได้ · เลือกว่าแถวเป็นส่วนไหน · ☐ = ไม่พิมพ์แถวนี้'),M.toc.auto?el('div',{class:'okbox',style:'margin:0 0 8px'},'สารบัญใน Word ว่าง ระบบสร้างแถวให้จากหัวเรื่องและหน้าคั่น ตรวจชื่อก่อนบันทึก'):null);
-      const opts=[['','— แถวหัวข้อกลุ่ม (ไม่มีเลข) —'],...M.front.filter(i=>M.pages[i].kind==='body').map(i=>['f:'+i,`ต้นเล่ม: ${(M.pages[i].title||'หน้า '+(i+1)).slice(0,40)}`]),...secs.map(s=>['s:'+s.key,(s.tail?'':'ส่วน: ')+s.title.slice(0,40)+(s.dup>1?` (ที่ ${s.dup})`:'')])];
-      for(const r of rowOrder(seq,nums)){const sel=el('select',{onchange:()=>{r.link=sel.value||null;r.group=!r.link;r.guess=false;draw()}},...opts.map(([v,t])=>el('option',{value:v},t)));sel.value=r.link||'';
+      const opts=[['','— แถวหัวข้อกลุ่ม (ไม่มีเลข) —'],...M.front.filter(i=>M.pages[i].kind==='body').map(i=>['f:'+i,`ต้นเล่ม: ${(M.pages[i].title||'หน้า '+(i+1)).slice(0,40)}`]),...secs.map(s=>['s:'+s.key,(s.tail?'':'ส่วน: ')+secName(s).slice(0,40)+(s.dup>1?` (ที่ ${s.dup})`:'')]),...secs.flatMap(s=>s.files.map(f=>['i:'+f.id,'เฉพาะไฟล์: '+f.name.slice(0,40)]))];
+      for(const r of rowOrder(seq,nums)){if(r.del)continue;const sel=el('select',{onchange:()=>{r.link=sel.value||null;r.group=!r.link;r.guess=false;draw()}},...opts.map(([v,t])=>el('option',{value:v},t)));sel.value=r.link||'';
         const n=r.link?nums.get(r.id):'';
         sec.append(el('div',{class:'krow'+(r.hide?' off':'')},el('input',{type:'checkbox',checked:!r.hide,onchange:e=>{r.hide=!e.target.checked;draw()}}),
-          el('div',{style:'flex:1;min-width:0'},el('input',{type:'text',value:(r.bullet?'- ':'')+r.text,onchange:e=>{let v=e.target.value;r.bullet=/^\s*-\s*/.test(v);r.text=v.replace(/^\s*-\s*/,'').trim();if(r.orig){T.rename=T.rename||{};if(nrm(r.text)===nrm(r.orig.text)&&r.bullet===r.orig.bullet)delete T.rename[r.orig.rk];else T.rename[r.orig.rk]={text:r.text,bullet:r.bullet};saveTpl()}if(r.auto){const s=secs.find(s=>'s:'+s.key===r.link);if(s)s.toc=r.text}draw()}}),sel,r.guess&&r.link?el('div',{class:'warnbox',style:'margin:4px 0;padding:4px 8px;display:flex;gap:8px;align-items:center'},el('span',{style:'flex:1'},'ระบบเดาว่าเป็นส่วนนี้'),el('button',{class:'sm',onclick:()=>{r.guess=false;draw()}},'ถูกแล้ว')):null),
-          el('span',{class:'kpg'},r.link?(n||'—'):'')))}
-      sec.append(el('button',{class:'sm',style:'margin-top:6px',onclick:previewToc},'👁 ดูหน้าสารบัญ'));sideEl.append(sec)}
+          el('div',{style:'flex:1;min-width:0'},el('input',{type:'text',value:(r.bullet?'- ':'')+r.text,onchange:e=>{let v=e.target.value;r.bullet=/^\s*-\s*/.test(v);r.text=v.replace(/^\s*-\s*/,'').trim();if(r.old!=null){delete r.old;const q=secs.find(s=>'s:'+s.key===r.link);if(q&&q.dv)q.dv.toc=false}if(r.orig){T.rename=T.rename||{};if(nrm(r.text)===nrm(r.orig.text)&&r.bullet===r.orig.bullet)delete T.rename[r.orig.rk];else T.rename[r.orig.rk]={text:r.text,bullet:r.bullet};saveTpl()}if(r.auto){const s=secs.find(s=>'s:'+s.key===r.link);if(s)s.toc=r.text}draw()}}),sel,r.guess&&r.link?el('div',{class:'warnbox',style:'margin:4px 0;padding:4px 8px;display:flex;gap:8px;align-items:center'},el('span',{style:'flex:1'},'ระบบเดาว่าเป็นส่วนนี้'),el('button',{class:'sm',onclick:()=>{r.guess=false;draw()}},'ถูกแล้ว')):null),
+          el('span',{class:'kpg'},r.link?(n||'—'):''),el('button',{class:'sm kx',title:'ลบแถวนี้ออกจากสารบัญ (หน้าในเล่มยังอยู่)',onclick:()=>{r.del=r.hide=true;draw()}},'✕')))}
+      const gone=rows.filter(r=>r.del).length;
+      sec.append(el('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px'},el('button',{class:'sm',onclick:()=>addRow(opts)},'＋ เพิ่มแถว'),el('button',{class:'sm',onclick:previewToc},'👁 ดูหน้าสารบัญ'),
+        gone?el('button',{class:'sm',onclick:()=>{for(const r of rows)if(r.del){delete r.del;r.hide=false}draw()}},`↩ เอาแถวที่ลบคืน (${gone})`):null));sideEl.append(sec)}
     // เลขหน้า
     const N=T.num,nb=(k,a,b,st)=>el('input',{type:'number',min:a,max:b,step:st||1,value:N[k],onchange:e=>{N[k]=Math.max(a,Math.min(b,+e.target.value||NUM0[k]));saveTpl()}});
     sideEl.append(el('section',{},el('b',{},'เลขหน้า (มุมขวาบน)'),el('p',{class:'note',style:'margin:2px 0 6px'},'เริ่มนับ 1 ที่หน้าถัดจากสารบัญ · ปกและสารบัญไม่พิมพ์เลข'),
